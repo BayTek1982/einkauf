@@ -4253,6 +4253,35 @@
       "bis": "2026-12-05",
       "link": "https://www.discounto.de/Angebot/Gut-Bartenhof-Gulasch-gemischt-10218405/",
       "quelle": "https://www.discounto.de/Discounter/norma/Angebot-Datum:naechste-woche/"
+    },
+    {
+      "produkt": "butter",
+      "markt": "netto",
+      "marke": "Meggle",
+      "artikel": "Feine Butter oder Streichzart",
+      "menge": "250 g",
+      "preis": 0.99,
+      "statt": 2.59,
+      "grundpreis": "3,96 €/kg",
+      "von": "2026-11-30",
+      "bis": "2026-12-05",
+      "link": "https://www.prospektangebote.de/anzeigen/angebote/netto-marken-discount-prospekt-3927480",
+      "quelle": "https://www.prospektangebote.de/geschaefte/netto-marken-discount/prospekte-angebote"
+    },
+    {
+      "produkt": "sodastreamco2",
+      "markt": "netto",
+      "marke": "SodaStream",
+      "artikel": "Alcojet Tauschzylinder (blau)",
+      "menge": "425 g",
+      "preis": 4.49,
+      "statt": 5.99,
+      "grundpreis": "10,56 €/kg",
+      "von": "2026-11-30",
+      "bis": "2026-12-05",
+      "hinweis": "CQC-Tauschzylinder (pink) 5,99 € statt 7,99 €; 50 Extra-Punkte mit Payback",
+      "link": "https://www.netto-online.de/prospekte",
+      "quelle": "https://www.netto-online.de/prospekte"
     }
   ]
 }
