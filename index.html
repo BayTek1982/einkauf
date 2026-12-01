@@ -162,6 +162,17 @@
   nav .badge{position:relative}
   nav .badge[data-n]:after{content:attr(data-n); position:absolute; top:-3px; right:4px; background:var(--red); color:#fff; font-size:.64rem; border-radius:999px; padding:1px 5px; font-weight:800}
 
+  /* Bild vergrößern */
+  .tile img{cursor:zoom-in}
+  .zoom{position:fixed; inset:0; z-index:40; background:rgba(0,0,0,.92); display:none; overflow:auto; -webkit-overflow-scrolling:touch}
+  .zoom.on{display:block}
+  .zoom .zin{min-width:100%; min-height:100%; display:flex; align-items:center; justify-content:center; padding:56px 12px calc(56px + env(safe-area-inset-bottom)); box-sizing:border-box}
+  .zoom img{max-width:100%; max-height:calc(100vh - 112px); object-fit:contain; background:#fff; border-radius:14px; cursor:zoom-in; touch-action:pinch-zoom pan-x pan-y}
+  .zoom.gross .zin{display:block; padding:12px}
+  .zoom.gross img{max-width:none; max-height:none; width:250%; cursor:zoom-out}
+  .zoom .zx{position:fixed; top:calc(10px + env(safe-area-inset-top)); right:12px; z-index:41; width:46px; height:46px; border-radius:50%; border:0; background:rgba(255,255,255,.18); color:#fff; font-size:1.5rem; cursor:pointer}
+  .zoom .zh{position:fixed; left:0; right:0; bottom:calc(14px + env(safe-area-inset-bottom)); text-align:center; color:#cbd5e1; font-size:.85rem; pointer-events:none}
+
   /* Blätter (unten aufklappend) */
   .sheet{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:20; display:none; align-items:flex-end; justify-content:center}
   .sheet.on{display:flex}
@@ -296,7 +307,14 @@
   <div class="box" id="editBox"></div>
 </div>
 
+<!-- Bild groß -->
+<div class="zoom" id="zoom" role="dialog" aria-label="Bild groß">
+  <button class="zx" id="zoomX" aria-label="Schließen">✕</button>
+  <div class="zin"><img id="zoomImg" alt=""></div>
+  <div class="zh">Tippen = noch größer · ✕ = zurück</div>
+</div>
+
 <div class="toast" id="toast"></div>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

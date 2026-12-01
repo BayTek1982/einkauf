@@ -653,3 +653,30 @@ $("#btnScan").onclick = startScan;
 $("#btnScanClose").onclick = stopScan;
 
 init();
+
+// Produktbild groß anzeigen (Tippen auf das Bild)
+const grossBild = u => u.replace(/\.(100|200|400)\.jpg$/, ".full.jpg");
+function zeigeBild(src){
+  const z = $("#zoom"), im = $("#zoomImg");
+  z.classList.remove("gross"); im.onerror = null; im.src = src;
+  const g = grossBild(src);
+  if(g !== src){ const pre = new Image(); pre.onload = () => { if(z.classList.contains("on")) im.src = g; }; pre.src = g; }
+  z.classList.add("on"); z.scrollTo(0, 0);
+  history.pushState({zoom: 1}, "");
+}
+function schliesseBild(zurueck){
+  const z = $("#zoom"); if(!z.classList.contains("on")) return;
+  z.classList.remove("on", "gross");
+  if(zurueck && history.state && history.state.zoom) history.back();
+}
+document.addEventListener("click", e => {
+  const im = e.target.closest(".tile img"); if(!im || !safeImg(im.getAttribute("src"))) return;
+  e.preventDefault(); e.stopPropagation();
+  zeigeBild(im.getAttribute("src"));
+}, true);
+$("#zoom").addEventListener("click", e => {
+  if(e.target.id === "zoomImg"){ $("#zoom").classList.toggle("gross"); return; }
+  schliesseBild(true);
+});
+window.addEventListener("popstate", () => schliesseBild(false));
+document.addEventListener("keydown", e => { if(e.key === "Escape") schliesseBild(true); });
