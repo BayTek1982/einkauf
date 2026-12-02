@@ -1,5 +1,5 @@
 {
-  "letzte_id": "zC33h4ypX16j",
+  "letzte_id": "Rh9vMAArv7rc",
   "wuensche": [
     {
       "id": "SbO53hXqaHYn",
@@ -718,6 +718,14 @@
       "status": "erledigt",
       "produkt": "fleisch",
       "angebote": 0
+    },
+    {
+      "id": "Rh9vMAArv7rc",
+      "zeit": "2026-12-02T09:38:41+00:00",
+      "text": "Toffifee",
+      "marke": "",
+      "code": "",
+      "status": "offen"
     }
   ]
 }
