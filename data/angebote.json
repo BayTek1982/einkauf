@@ -5235,6 +5235,58 @@
       "link": "https://www.kaufda.de/Landshut/Angebote/Tomaten",
       "quelle": "https://www.kaufda.de/Landshut/Angebote/Tomaten",
       "grundpreis": "14,95 €/kg"
+    },
+    {
+      "produkt": "toffifee",
+      "markt": "aldi",
+      "marke": "Storck",
+      "artikel": "Toffifee",
+      "menge": "125 g",
+      "preis": 0.99,
+      "statt": 1.48,
+      "von": "2026-11-30",
+      "bis": "2026-12-05",
+      "link": "https://www.prospektangebote.de/geschaefte/aldi-sud/angebote/storck-toffifee-angebot-71731871/",
+      "quelle": "https://www.prospektangebote.de/geschaefte/aldi-sud/angebote/storck-toffifee-angebot-71731871/"
+    },
+    {
+      "produkt": "toffifee",
+      "markt": "netto",
+      "marke": "Storck",
+      "artikel": "Toffifee",
+      "menge": "125 g",
+      "preis": 0.88,
+      "statt": 1.49,
+      "von": "2026-11-30",
+      "bis": "2026-12-05",
+      "link": "https://www.meinprospekt.de/angebote/toffifee/netto-marken-discount-de",
+      "quelle": "https://www.meinprospekt.de/angebote/toffifee/netto-marken-discount-de"
+    },
+    {
+      "produkt": "toffifee",
+      "markt": "kaufland",
+      "marke": "Storck",
+      "artikel": "Toffifee, versch. Sorten",
+      "menge": "125 g",
+      "preis": 0.99,
+      "statt": 1.49,
+      "von": "2026-11-30",
+      "bis": "2026-12-06",
+      "link": "https://www.aktionspreis.de/angebote/kaufland/toffifee-15-stueck",
+      "quelle": "https://www.aktionspreis.de/angebote/kaufland/toffifee-15-stueck"
+    },
+    {
+      "produkt": "toffifee",
+      "markt": "penny",
+      "marke": "Storck",
+      "artikel": "Toffifee",
+      "menge": "125 g",
+      "preis": 0.99,
+      "statt": 1.49,
+      "von": "2026-11-30",
+      "bis": "2026-12-06",
+      "link": "https://www.meinprospekt.de/angebote/toffifee",
+      "quelle": "https://www.meinprospekt.de/angebote/toffifee"
     }
   ]
 }

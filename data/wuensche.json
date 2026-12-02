@@ -725,7 +725,9 @@
       "text": "Toffifee",
       "marke": "",
       "code": "",
-      "status": "offen"
+      "status": "erledigt",
+      "produkt": "toffifee",
+      "angebote": 4
     }
   ]
 }
