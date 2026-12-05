@@ -233,6 +233,13 @@
   .vb.fehlt{background:var(--red-soft); color:var(--red-t)}
   .vb.ok{background:var(--blue-soft); color:var(--blue)}
   .vb.zuviel{background:var(--blue-soft); color:var(--blue)}
+  /* Wichtig */
+  .prio-b{flex:0 0 auto; width:34px; height:34px; border-radius:50%; border:1.5px solid var(--line); background:none; font-size:.95rem; cursor:pointer; opacity:.35; filter:grayscale(1)}
+  .prio-b.on{opacity:1; filter:none; border-color:#fca5a5; background:var(--red-soft)}
+  .prio-tag{font-size:.9rem}
+  .prio-h{color:var(--red-t)}
+  .prio-list{border-color:#fca5a5}
+  .btn.prio-on{background:var(--red-soft); color:var(--red-t); border:1.5px solid #fca5a5}
   footer{color:var(--muted); font-size:.75rem; text-align:center; margin-top:22px}
   @media (min-width:700px){ .hero h1{font-size:1.8rem} }
 </style>
@@ -319,6 +326,7 @@
         <p>• <b>Angebote:</b> Grün heißt: jetzt im Angebot. Orange heißt: kommt bald. Preise können je Filiale leicht abweichen. Was genau gilt, steht im Prospekt.</p>
         <p>• <b>Im Laden:</b> Unter „Angebote“ auf „🏪 Nach Geschäft“ tippen und den Markt wählen – dann siehst du alles, was dort gerade im Angebot ist. Mit der 🔍 Lupe findest du einzelne Artikel.</p>
         <p>• <b>Vorrat:</b> Unter „🏠 Vorrat“ steht, was ihr zu Hause habt, und wie viel mindestens da sein soll. 🔴 fehlt · 🟡 knapp · 🟢 genug · 🔵 zu viel. „📥 Einräumen“ und „📤 Aufgebraucht“ zählen per Barcode hoch und runter. Fällt etwas unter die Mindestmenge, kommt es auf die Liste. „Erledigte löschen“ zählt Gekauftes zum Vorrat dazu.</p>
+        <p>• <b>❗ Wichtig:</b> Tippe in der Liste auf ❗ – der Eintrag steht dann ganz oben. Im Vorrat bedeutet ❗: immer da haben. Das Produkt kommt schon auf die Liste, wenn das Letzte angebrochen ist.</p>
         <p>• <b>Vorrat per Foto:</b> Fotos von Regal und Kühlschrank an Claude schicken. Du bekommst einen Link, der den Vorrat auf einmal einträgt.</p>
         <p>• <b>Teilen:</b> „Liste schicken“ erzeugt einen Link. Wer ihn öffnet, übernimmt die Liste mit einem Tipp.</p>
         <p>• Deine Liste und dein Vorrat bleiben nur auf deinem Handy gespeichert.</p>
@@ -365,6 +373,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
