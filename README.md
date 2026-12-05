@@ -56,3 +56,7 @@ Tab „🏠 Vorrat“: was zu Hause ist (`bestand`) und wie viel mindestens da s
 - Angebote: Karten zeigen „🏠 FEHLT / GENUG DA / ZU VIEL DA“.
 - Übernehmen per Link `#vorrat=` + Base64url von JSON: `[{"t":"Nudeln","b":6,"s":2,"e":"Pack","k":"vorrat","m":"Barilla","c":"8076…"}]`
   (`t` Name, `b` Bestand, `s` Mindestmenge, `e` Einheit aus Stück/Pack/Dosen/Gläser/Flaschen/Rollen/kg/l, `k` Kategorie-id, `m` Marke, `c` Barcode). So kann Claude aus Fotos von Regal und Kühlschrank einen Link bauen. Vorhandene Einträge (gleicher Name oder Barcode) bekommen den neuen Bestand.
+
+### ❗ Wichtig
+- Liste: ❗-Knopf in jeder Zeile oder im Bearbeiten-Blatt. Wichtige Einträge stehen in der Gruppe „❗ Wichtig“ ganz oben (`prio: true`, im Teilen-Link `"p":1`).
+- Vorrat: ❗ bedeutet „immer da haben“. Das Produkt kommt schon bei 🟡 knapp auf die Liste, dort als wichtig markiert. Filter „❗ Wichtig“. Im Link `#vorrat=` ebenfalls `"p":1`.

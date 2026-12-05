@@ -219,8 +219,9 @@ function itemRow(i){
   return `<li class="${i.done ? "done" : ""}" data-id="${esc(i.id)}">
     <button class="chk" data-a="toggle" aria-label="abhaken">${i.done ? "✓" : ""}</button>
     ${tile(i)}
-    <div class="li-main"><div class="li-name">${mt ? `<span class="qty">${esc(mt)}</span>` : ""}${esc(i.text)}</div>
+    <div class="li-main"><div class="li-name">${i.prio && !i.done ? `<span class="prio-tag">❗</span>` : ""}${mt ? `<span class="qty">${esc(mt)}</span>` : ""}${esc(i.text)}</div>
       ${sub.length ? `<div class="li-sub">${sub.join(" · ")}</div>` : ""}<div class="hints">${deal}${vh}</div></div>
+    ${i.done ? "" : `<button class="prio-b ${i.prio ? "on" : ""}" data-a="prio" aria-label="${i.prio ? "nicht mehr wichtig" : "als wichtig markieren"}" title="Wichtig">❗</button>`}
     <span class="go">›</span></li>`;
 }
 function renderListe(){
@@ -229,13 +230,15 @@ function renderListe(){
   if(!liste.length){
     html = `<div class="card empty" style="margin-top:14px"><div class="big">🧺</div>Die Liste ist leer.<br>Tippe oben, was ihr braucht, oder scanne einen Barcode.</div>`;
   } else {
-    // nach Bereichen im Laden sortiert
+    // Wichtiges zuerst, danach nach Bereichen im Laden sortiert
+    const wichtig = offen.filter(i => i.prio);
+    if(wichtig.length) html += `<div class="grp"><div class="grp-h prio-h">❗ Wichtig<span class="n">${wichtig.length}</span></div><ul class="list prio-list">${wichtig.map(itemRow).join("")}</ul></div>`;
     for(const k of KATS){
-      const items = offen.filter(i => itemKat(i) === k.id);
+      const items = offen.filter(i => !i.prio && itemKat(i) === k.id);
       if(!items.length) continue;
       html += `<div class="grp"><div class="grp-h">${esc(k.emoji)} ${esc(k.name)}<span class="n">${items.length}</span></div><ul class="list">${items.map(itemRow).join("")}</ul></div>`;
     }
-    const rest = offen.filter(i => !KATS.some(k => k.id === itemKat(i)));
+    const rest = offen.filter(i => !i.prio && !KATS.some(k => k.id === itemKat(i)));
     if(rest.length) html += `<div class="grp"><ul class="list">${rest.map(itemRow).join("")}</ul></div>`;
     if(fertig.length) html += `<div class="grp"><div class="grp-h">✅ Im Wagen<span class="n">${fertig.length}</span></div><ul class="list">${fertig.map(itemRow).join("")}</ul></div>`;
   }
@@ -251,6 +254,10 @@ function renderListe(){
 $("#list").addEventListener("click", e => {
   const li = e.target.closest("li[data-id]"); if(!li) return;
   const it = liste.find(i => i.id === li.dataset.id); if(!it) return;
+  if(e.target.closest("button[data-a=prio]")){
+    it.prio = !it.prio; save("liste", liste); renderAll();
+    toast(it.prio ? `❗ ${it.text} ist wichtig` : `${it.text}: nicht mehr wichtig`); return;
+  }
   if(e.target.closest("button[data-a=toggle]")){
     it.done = !it.done; save("liste", liste); renderAll();
     if(it.done && navigator.vibrate) navigator.vibrate(15);
@@ -263,6 +270,8 @@ function renderStats(){
   let spar = 0;
   for(const i of mitDeal){ const o = relevante(i.produkt)[0]; if(o && typeof o.statt === "number" && o.statt > o.preis) spar += (o.statt - o.preis) * (i.einheit ? 1 : (Number(i.menge) || 1)); }
   const s = [`<span class="stat">🧺 <b>${offen.length}</b> auf der Liste</span>`];
+  const nPrio = offen.filter(i => i.prio).length;
+  if(nPrio) s.push(`<span class="stat">❗ <b>${nPrio}</b> wichtig</span>`);
   if(mitDeal.length) s.push(`<span class="stat">🏷️ <b>${mitDeal.length}</b> im Angebot</span>`);
   if(spar >= 0.5) s.push(`<span class="stat">💰 bis <b>${esc(euro(spar))}</b> sparen</span>`);
   $("#stats").innerHTML = s.join("");
@@ -273,11 +282,11 @@ function renderSugg(){
   const auf = new Set(liste.filter(i => !i.done).map(i => i.produkt).filter(Boolean));
   // Was zu Hause reicht, wird nicht vorgeschlagen; was im Vorrat fehlt, kommt zuerst
   const genug = new Set(vorrat.filter(v => v.produkt && ["ok", "zuviel"].includes(vStatus(v))).map(v => v.produkt));
-  const fehlt = q ? [] : vorrat.filter(v => vStatus(v) === "fehlt" && !liste.some(i => !i.done && vorratZu(i) === v)).slice(0, 8);
+  const fehlt = q ? [] : vorrat.filter(v => vKaufen(v) && !liste.some(i => !i.done && vorratZu(i) === v)).sort((a, b) => (b.prio ? 1 : 0) - (a.prio ? 1 : 0)).slice(0, 8);
   let vorschl;
   if(q) vorschl = PRODUKTE.filter(p => !auf.has(p.id) && (p.name.toLowerCase().includes(q) || (p.woerter||[]).some(w => w.startsWith(q)))).slice(0, 8);
   else vorschl = PRODUKTE.filter(p => !auf.has(p.id) && !genug.has(p.id) && !fehlt.some(v => v.produkt === p.id) && relevante(p.id).length).slice(0, 10);
-  $("#sugg").innerHTML = fehlt.map(v => `<button data-v="${esc(v.id)}" class="fehlt">🔴 ${esc(v.name)}${v.produkt && relevante(v.produkt).length ? " 🏷️" : ""}</button>`).join("") + vorschl.map(p => { const hot = relevante(p.id).length;
+  $("#sugg").innerHTML = fehlt.map(v => `<button data-v="${esc(v.id)}" class="fehlt">${v.prio ? "❗" : "🔴"} ${esc(v.name)}${v.produkt && relevante(v.produkt).length ? " 🏷️" : ""}</button>`).join("") + vorschl.map(p => { const hot = relevante(p.id).length;
     return `<button data-p="${esc(p.id)}" class="${hot ? "hot" : ""}">${esc(p.emoji || "")} ${esc(p.name)}${hot ? " 🏷️" : ""}</button>`; }).join("");
 }
 $("#sugg").addEventListener("click", e => {
@@ -335,6 +344,7 @@ function renderEdit(){
   const ik = itemKat(it);
   $("#editBox").innerHTML = `<div class="grab"></div>
     <div class="ed-top">${tile(it)}<input id="edName" value="${esc(it.text)}" maxlength="80" aria-label="Name"></div>
+    <button class="btn ${it.prio ? "prio-on" : "ghost"} small" id="edPrio" style="width:100%">${it.prio ? "❗ Wichtig – steht ganz oben" : "❗ Als wichtig markieren"}</button>
     <span class="lbl">Menge</span>
     <div class="stepper"><button data-s="-1" aria-label="weniger">−</button><span class="num" id="edNum">${esc(String(Number(it.menge) || 1).replace(".", ","))}</span><button data-s="1" aria-label="mehr">＋</button></div>
     <div class="units" style="margin-top:8px">${["", ...EINHEITEN].map(u => `<button data-u="${esc(u)}" class="${(it.einheit || "") === u ? "on" : ""}">${u ? esc(u) : "–"}</button>`).join("")}</div>
@@ -365,6 +375,7 @@ $("#editBox").addEventListener("click", e => {
   } else if(k){
     it.kat = k.dataset.k; it.katManuell = true; keepInputs(it); renderEdit(); save("liste", liste);
   } else if(e.target.id === "edOk"){ closeEdit(); }
+  else if(e.target.id === "edPrio"){ keepInputs(it); it.prio = !it.prio; save("liste", liste); renderEdit(); }
   else if(e.target.id === "edWunsch"){ keepInputs(it); wunschSenden(it, true); }
   else if(e.target.id === "edDel"){ liste = liste.filter(i => i !== it); save("liste", liste); editId = null; $("#editSheet").classList.remove("on"); renderAll(); toast("Gelöscht"); }
 });
@@ -380,9 +391,9 @@ function b64enc(str){ return btoa(unescape(encodeURIComponent(str))).replace(/\+
 function b64dec(s){ s = s.replace(/-/g, "+").replace(/_/g, "/"); while(s.length % 4) s += "="; return decodeURIComponent(escape(atob(s))); }
 async function shareList(){
   const offen = liste.filter(i => !i.done);
-  const daten = offen.map(i => { const o = {t: i.text}; if((Number(i.menge) || 1) !== 1) o.m = i.menge; if(i.einheit) o.e = i.einheit; if(i.marke) o.b = i.marke; if(i.notiz) o.n = i.notiz; if(i.kat) o.k = i.kat; return o; });
+  const daten = offen.map(i => { const o = {t: i.text}; if((Number(i.menge) || 1) !== 1) o.m = i.menge; if(i.einheit) o.e = i.einheit; if(i.marke) o.b = i.marke; if(i.notiz) o.n = i.notiz; if(i.kat) o.k = i.kat; if(i.prio) o.p = 1; return o; });
   const link = location.origin + location.pathname + "#liste=" + b64enc(JSON.stringify(daten));
-  const zeile = i => { const mt = mengeText(i); return "• " + (mt ? mt + " " : "") + i.text + (i.marke ? ` (${i.marke})` : "") + (i.notiz ? ` – ${i.notiz}` : ""); };
+  const zeile = i => { const mt = mengeText(i); return (i.prio ? "❗ " : "• ") + (mt ? mt + " " : "") + i.text + (i.marke ? ` (${i.marke})` : "") + (i.notiz ? ` – ${i.notiz}` : ""); };
   const text = "🛒 Einkaufsliste\n" + offen.map(zeile).join("\n") + "\n\nIn der App übernehmen:\n" + link;
   if(navigator.share){
     try{ await navigator.share({title:"Einkaufsliste", text}); return; }catch(e){ if(e && e.name === "AbortError") return; }
@@ -403,7 +414,7 @@ function checkImport(){
     const menge = Number(x.m); const einheit = EINHEITEN.includes(x.e) ? x.e : "";
     return {text: x.t.trim().slice(0, 80), menge: menge > 0 && menge < 100000 ? menge : 1, einheit,
       marke: typeof x.b === "string" ? x.b.slice(0, 60) : "", notiz: typeof x.n === "string" ? x.n.slice(0, 200) : "",
-      kat: typeof x.k === "string" && KATS.some(k => k.id === x.k) ? x.k : undefined};
+      kat: typeof x.k === "string" && KATS.some(k => k.id === x.k) ? x.k : undefined, prio: x.p === 1 || undefined};
   }).filter(Boolean);
   if(!items.length) return;
   $("#importBanner").innerHTML = `<div class="banner"><b>📥 Du hast eine Einkaufsliste bekommen</b> (${items.length} Einträge)<div class="note" style="margin:4px 0 10px">${items.slice(0, 8).map(i => esc(i.text)).join(", ")}${items.length > 8 ? " …" : ""}</div>
@@ -412,7 +423,7 @@ function checkImport(){
     let n = 0;
     for(const x of items.reverse()){
       if(liste.some(i => !i.done && i.text.toLowerCase() === x.text.toLowerCase())) continue;
-      const it = {id: uid(), done:false, ...x, produkt: erkenne(x.text)}; if(!it.kat) delete it.kat;
+      const it = {id: uid(), done:false, ...x, produkt: erkenne(x.text)}; if(!it.kat) delete it.kat; if(!it.prio) delete it.prio;
       liste.unshift(it); n++;
     }
     save("liste", liste); $("#importBanner").innerHTML = ""; renderAll(); toast(`${n} Einträge übernommen`);
@@ -436,6 +447,8 @@ function vStatus(v){
   if(b > 2 * s && b >= s + 2) return "zuviel";
   return "ok";
 }
+// Muss gekauft werden: fehlt – bei wichtigen Produkten schon, wenn es knapp ist
+const vKaufen = v => vStatus(v) === "fehlt" || (v.prio && vStatus(v) === "knapp");
 const V_TXT = {fehlt:"🔴 fehlt", knapp:"🟡 knapp", ok:"🟢 genug", zuviel:"🔵 zu viel"};
 function vTile(v){
   const img = safeImg(v.bild);
@@ -470,15 +483,15 @@ function vorratAufListe(v){
   if(v.code) extra.code = v.code;
   if(safeImg(v.bild)) extra.bild = v.bild;
   if(v.kat) extra.kat = v.kat;
+  if(v.prio) extra.prio = true;
   addItem(v.name, extra);
   return true;
 }
 // delta < 0 = verbraucht. Fällt der Bestand dabei unter die Mindestmenge, kommt das Produkt auf die Liste.
 function vorratAendern(v, delta){
-  const vorher = vStatus(v);
   v.bestand = Math.max(0, r1(r1(v.bestand) + delta)); save("vorrat", vorrat);
   let msg = `${v.name}: ${vMenge(v)}`;
-  if(delta < 0 && vStatus(v) === "fehlt" && vorher !== "fehlt" && vorratAufListe(v)) msg += " · 🛒 auf die Liste gesetzt";
+  if(delta < 0 && vKaufen(v) && vorratAufListe(v)) msg += " · 🛒 auf die Liste gesetzt";
   renderAll(); toast(msg);
 }
 function vDeal(v, st){
@@ -491,7 +504,7 @@ function vRow(v){
   const st = vStatus(v);
   return `<li data-vid="${esc(v.id)}">
     ${vTile(v)}
-    <div class="li-main"><div class="li-name">${esc(v.name)}</div>
+    <div class="li-main"><div class="li-name">${v.prio ? `<span class="prio-tag">❗</span>` : ""}${esc(v.name)}</div>
       <div class="li-sub"><span class="vst ${st}">${V_TXT[st]}</span> ${esc(vMenge(v))}${r1(v.soll) > 0 ? ` · mind. ${esc(zahl(v.soll))}` : ""}${v.marke ? ` · <span class="brand">${esc(v.marke)}</span>` : ""}</div>
       ${vDeal(v, st)}</div>
     <div class="mini"><button data-a="minus" aria-label="eins verbraucht">−</button><span class="num">${esc(zahl(v.bestand))}</span><button data-a="plus" aria-label="eins dazu">＋</button></div></li>`;
@@ -499,9 +512,11 @@ function vRow(v){
 function renderVorrat(){
   const z = {fehlt:0, knapp:0, ok:0, zuviel:0}; vorrat.forEach(v => z[vStatus(v)]++);
   if(z.fehlt) $("#vorratBadge").dataset.n = z.fehlt; else delete $("#vorratBadge").dataset.n;
-  const chips = [["alle", `Alle ${vorrat.length}`], ["fehlt", `🔴 Fehlt ${z.fehlt}`], ["knapp", `🟡 Knapp ${z.knapp}`], ["zuviel", `🔵 Zu viel ${z.zuviel}`]];
+  const nPrio = vorrat.filter(v => v.prio).length;
+  const chips = [["alle", `Alle ${vorrat.length}`], ["prio", `❗ Wichtig ${nPrio}`], ["fehlt", `🔴 Fehlt ${z.fehlt}`], ["knapp", `🟡 Knapp ${z.knapp}`], ["zuviel", `🔵 Zu viel ${z.zuviel}`]];
   $("#vFilter").innerHTML = chips.map(([k, t]) => `<button data-vf="${k}" class="${vorratFilter === k ? "on" : ""}">${t}</button>`).join("");
   let items = vorrat;
+  if(vorratFilter === "prio") items = items.filter(v => v.prio);
   if(vorratFilter === "fehlt") items = items.filter(v => vStatus(v) === "fehlt");
   if(vorratFilter === "knapp") items = items.filter(v => vStatus(v) === "knapp");
   if(vorratFilter === "zuviel") items = items.filter(v => vStatus(v) === "zuviel");
@@ -512,13 +527,13 @@ function renderVorrat(){
   } else {
     for(const k of [...KATS, FALLBACK_KAT].filter((k, n, a) => a.findIndex(x => x.id === k.id) === n)){
       const its = items.filter(v => vKat(v) === k.id); if(!its.length) continue;
-      its.sort((a, b) => ["fehlt", "knapp", "ok", "zuviel"].indexOf(vStatus(a)) - ["fehlt", "knapp", "ok", "zuviel"].indexOf(vStatus(b)) || a.name.localeCompare(b.name, "de"));
+      its.sort((a, b) => (b.prio ? 1 : 0) - (a.prio ? 1 : 0) || ["fehlt", "knapp", "ok", "zuviel"].indexOf(vStatus(a)) - ["fehlt", "knapp", "ok", "zuviel"].indexOf(vStatus(b)) || a.name.localeCompare(b.name, "de"));
       html += `<div class="grp"><div class="grp-h">${esc(k.emoji)} ${esc(k.name)}<span class="n">${its.length}</span></div><ul class="list vlist">${its.map(vRow).join("")}</ul></div>`;
     }
-    if(!html) html = `<div class="card empty" style="margin-top:14px"><div class="big">✅</div>${vorratFilter === "fehlt" ? "Es fehlt gerade nichts." : vorratFilter === "knapp" ? "Nichts ist knapp." : vorratFilter === "zuviel" ? "Von nichts zu viel da." : "Nichts gefunden."}</div>`;
+    if(!html) html = `<div class="card empty" style="margin-top:14px"><div class="big">✅</div>${vorratFilter === "fehlt" ? "Es fehlt gerade nichts." : vorratFilter === "knapp" ? "Nichts ist knapp." : vorratFilter === "prio" ? "Noch nichts als wichtig markiert. Tippe auf ein Produkt und dann auf „❗ Wichtig“." : vorratFilter === "zuviel" ? "Von nichts zu viel da." : "Nichts gefunden."}</div>`;
   }
   $("#vList").innerHTML = html;
-  const offenFehlt = vorrat.filter(v => vStatus(v) === "fehlt" && !liste.some(i => !i.done && vorratZu(i) === v));
+  const offenFehlt = vorrat.filter(v => vKaufen(v) && !liste.some(i => !i.done && vorratZu(i) === v));
   const act = [];
   if(offenFehlt.length) act.push(`<button class="btn" id="vAlleListe">🛒 Fehlendes auf die Liste (${offenFehlt.length})</button>`);
   if(vorrat.length) act.push(`<button class="btn ghost" id="vShare">📤 Vorrat schicken</button>`);
@@ -565,6 +580,8 @@ function renderVorratEdit(){
   $("#vorratBox").innerHTML = `<div class="grab"></div>
     <div class="ed-top">${vTile(v)}<input id="veName" value="${esc(v.name)}" maxlength="80" aria-label="Name"></div>
     <div><span class="vst ${st}">${V_TXT[st]}</span></div>
+    <button class="btn ${v.prio ? "prio-on" : "ghost"} small" id="vePrio" style="width:100%; margin-top:10px">${v.prio ? "❗ Wichtig – immer da haben" : "❗ Als wichtig markieren"}</button>
+    ${v.prio ? `<p class="note">Wichtig: kommt schon auf die Liste, wenn das Letzte angebrochen ist (🟡 knapp), und steht dort ganz oben.</p>` : ""}
     <span class="lbl">Wie viel ist da?</span>
     <div class="stepper"><button data-b="-1" aria-label="weniger">−</button><span class="num">${esc(zahl(v.bestand))}</span><button data-b="1" aria-label="mehr">＋</button></div>
     <span class="lbl">Mindestens da haben <span style="text-transform:none; font-weight:500">(0 = egal)</span></span>
@@ -587,6 +604,7 @@ $("#vorratBox").addEventListener("click", e => {
   else if(m){ vKeep(v); v.soll = Math.max(0, r1(r1(v.soll) + vStep(v) * Number(m.dataset.m))); }
   else if(u){ vKeep(v); v.einheit = u.dataset.u; }
   else if(k){ vKeep(v); v.kat = k.dataset.k; }
+  else if(e.target.id === "vePrio"){ vKeep(v); v.prio = !v.prio; }
   else if(e.target.id === "veOk"){ closeVorrat(); return; }
   else if(e.target.id === "veListe"){ vKeep(v); save("vorrat", vorrat); const ok = vorratAufListe(v); toast(ok ? `🛒 ${v.name} auf die Liste gesetzt` : `${v.name} steht schon auf der Liste`); renderVorratEdit(); return; }
   else if(e.target.id === "veDel"){ vorrat = vorrat.filter(x => x !== v); save("vorrat", vorrat); vorratEditId = null; $("#vorratSheet").classList.remove("on"); renderAll(); toast("Aus dem Vorrat gelöscht"); return; }
@@ -633,7 +651,7 @@ async function teilen(title, text, kopiert){
   catch(e){ window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener"); }
 }
 function vorratSchicken(){
-  const daten = vorrat.map(v => { const o = {t: v.name, b: r1(v.bestand)}; if(r1(v.soll)) o.s = r1(v.soll); if(v.einheit) o.e = v.einheit; if(v.marke) o.m = v.marke; if(v.kat) o.k = v.kat; if(v.code) o.c = v.code; return o; });
+  const daten = vorrat.map(v => { const o = {t: v.name, b: r1(v.bestand)}; if(r1(v.soll)) o.s = r1(v.soll); if(v.einheit) o.e = v.einheit; if(v.marke) o.m = v.marke; if(v.kat) o.k = v.kat; if(v.code) o.c = v.code; if(v.prio) o.p = 1; return o; });
   const link = location.origin + location.pathname + "#vorrat=" + b64enc(JSON.stringify(daten));
   const text = `🏠 Vorrat (${vorrat.length} Produkte)\n` + vorrat.map(v => `• ${v.name}: ${vMenge(v)}`).join("\n") + "\n\nIn der App übernehmen:\n" + link;
   teilen("Vorrat", text, "Vorrat kopiert – jetzt z. B. in WhatsApp einfügen");
@@ -651,7 +669,7 @@ function checkVorratImport(){
     return {name: x.t.trim().slice(0, 80), bestand: zahlOk(x.b, 100000) ?? 1, soll: zahlOk(x.s, 1000),
       einheit: VEINHEITEN.includes(x.e) ? x.e : "", marke: typeof x.m === "string" ? x.m.slice(0, 60) : "",
       kat: typeof x.k === "string" && KATS.some(k => k.id === x.k) ? x.k : undefined,
-      code: typeof x.c === "string" ? x.c.replace(/\D/g, "").slice(0, 14) : ""};
+      code: typeof x.c === "string" ? x.c.replace(/\D/g, "").slice(0, 14) : "", prio: x.p === 1};
   }).filter(Boolean);
   if(!items.length) return true;
   const alt = items.filter(x => vorratFinde(x.name, x.code, null)).length;
@@ -662,8 +680,8 @@ function checkVorratImport(){
   $("#vImpYes").onclick = () => {
     for(const x of items.slice().reverse()){
       const v = vorratFinde(x.name, x.code, null);
-      if(v){ v.bestand = x.bestand; if(x.soll !== null) v.soll = x.soll; if(x.einheit) v.einheit = x.einheit; if(x.kat) v.kat = x.kat; if(x.marke && !v.marke) v.marke = x.marke; if(x.code && !v.code) v.code = x.code; }
-      else { const e = {bestand: x.bestand, soll: x.soll ?? 1, einheit: x.einheit}; if(x.marke) e.marke = x.marke; if(x.kat) e.kat = x.kat; if(x.code) e.code = x.code; vorratNeu(x.name, e); }
+      if(v){ v.bestand = x.bestand; if(x.soll !== null) v.soll = x.soll; if(x.einheit) v.einheit = x.einheit; if(x.kat) v.kat = x.kat; if(x.marke && !v.marke) v.marke = x.marke; if(x.code && !v.code) v.code = x.code; if(x.prio) v.prio = true; }
+      else { const e = {bestand: x.bestand, soll: x.soll ?? 1, einheit: x.einheit}; if(x.marke) e.marke = x.marke; if(x.kat) e.kat = x.kat; if(x.code) e.code = x.code; if(x.prio) e.prio = true; vorratNeu(x.name, e); }
     }
     save("vorrat", vorrat); $("#vImportBanner").innerHTML = ""; renderAll(); toast(`🏠 ${items.length} Produkte im Vorrat`);
   };
