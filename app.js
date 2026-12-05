@@ -1019,7 +1019,24 @@ async function onCode(code){
 $("#btnScan").onclick = () => startScan("liste");
 $("#btnScanClose").onclick = () => stopScan();
 
+/* ---------- Neue Version sofort laden ----------
+   Die installierte App holt index.html sonst bis zu 10 Minuten aus dem Zwischenspeicher.
+   Gibt es eine neuere Version, wird sie einmal frisch geladen. */
+const APP_VERSION = (document.querySelector('script[src*="app.js"]')?.getAttribute("src").match(/v=(\d+)/) || [])[1] || "?";
+$("#appVersion").textContent = "Version " + APP_VERSION;
+function aufUpdatePruefen(){
+  if(location.hash) return;
+  fetch("./?nc=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : "").then(t => {
+    const neu = (t.match(/app\.js\?v=(\d+)/) || [])[1];
+    if(!neu || neu === APP_VERSION || sessionStorage.getItem("einkauf.update") === neu) return;
+    sessionStorage.setItem("einkauf.update", neu);
+    location.replace("./?v=" + neu);
+  }).catch(() => {});
+}
+
 init();
+setTimeout(aufUpdatePruefen, 800);
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") aufUpdatePruefen(); });
 
 // Produktbild groß anzeigen (Tippen auf das Bild)
 const grossBild = u => u.replace(/\.(100|200|400)\.jpg$/, ".full.jpg");
