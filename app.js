@@ -224,6 +224,30 @@ function itemRow(i){
     ${i.done ? "" : `<button class="prio-b ${i.prio ? "on" : ""}" data-a="prio" aria-label="${i.prio ? "nicht mehr wichtig" : "als wichtig markieren"}" title="Wichtig">❗</button>`}
     <span class="go">›</span></li>`;
 }
+/* ---------- Aufklappbare Bereiche ---------- */
+// Gemerkte Auswahl je Bereich; ohne Auswahl: Liste offen, Vorrat zugeklappt
+let zuKlapp = load("zu", {}); if(!zuKlapp || typeof zuKlapp !== "object") zuKlapp = {};
+const istZu = (key, standard) => key in zuKlapp ? !!zuKlapp[key] : standard;
+function bereich(key, standard, kopf, n, info, listCls, rows, offenErzwingen){
+  const zu = !offenErzwingen && istZu(key, standard);
+  return `<div class="grp ${zu ? "zu" : ""}"><button class="grp-h klapp ${listCls.includes("prio") ? "prio-h" : ""}" data-zu="${esc(key)}" aria-expanded="${!zu}">
+    <span class="chev">${zu ? "▸" : "▾"}</span>${kopf}${zu && info ? `<span class="zu-info">${info}</span>` : ""}<span class="n">${n}</span></button>
+    ${zu ? "" : `<ul class="list ${listCls}">${rows}</ul>`}</div>`;
+}
+function alleKnoepfe(prefix, keys){
+  if(keys.length < 2) return "";
+  return `<div class="zu-row"><button data-alle="${prefix}" data-wert="0">▾ Alle aufklappen</button><button data-alle="${prefix}" data-wert="1">▸ Alle zuklappen</button></div>`;
+}
+function klappKlick(e, keysFn){
+  const k = e.target.closest("button[data-zu]");
+  if(k){ const key = k.dataset.zu; const std = key.startsWith("v:"); zuKlapp[key] = !istZu(key, std); save("zu", zuKlapp); renderAll(); return true; }
+  const a = e.target.closest("button[data-alle]");
+  if(a){ keysFn().forEach(key => zuKlapp[key] = a.dataset.wert === "1"); save("zu", zuKlapp); renderAll(); return true; }
+  return false;
+}
+const vorschau = items => items.slice(0, 3).map(i => esc(String(i.text || i.name).slice(0, 18))).join(", ") + (items.length > 3 ? " …" : "");
+let listKeys = [], vorratKeys = [];
+
 function renderListe(){
   const offen = liste.filter(i => !i.done), fertig = liste.filter(i => i.done);
   let html = "";
@@ -231,16 +255,20 @@ function renderListe(){
     html = `<div class="card empty" style="margin-top:14px"><div class="big">🧺</div>Die Liste ist leer.<br>Tippe oben, was ihr braucht, oder scanne einen Barcode.</div>`;
   } else {
     // Wichtiges zuerst, danach nach Bereichen im Laden sortiert
+    listKeys = [];
     const wichtig = offen.filter(i => i.prio);
-    if(wichtig.length) html += `<div class="grp"><div class="grp-h prio-h">❗ Wichtig<span class="n">${wichtig.length}</span></div><ul class="list prio-list">${wichtig.map(itemRow).join("")}</ul></div>`;
+    if(wichtig.length){ listKeys.push("l:prio"); html += bereich("l:prio", false, "❗ Wichtig", wichtig.length, vorschau(wichtig), "prio-list", wichtig.map(itemRow).join("")); }
     for(const k of KATS){
       const items = offen.filter(i => !i.prio && itemKat(i) === k.id);
       if(!items.length) continue;
-      html += `<div class="grp"><div class="grp-h">${esc(k.emoji)} ${esc(k.name)}<span class="n">${items.length}</span></div><ul class="list">${items.map(itemRow).join("")}</ul></div>`;
+      const key = "l:" + k.id; listKeys.push(key);
+      const nDeal = items.filter(i => i.produkt && relevante(i.produkt).length).length;
+      html += bereich(key, false, `${esc(k.emoji)} ${esc(k.name)}`, items.length, vorschau(items) + (nDeal ? ` · 🏷️ ${nDeal}` : ""), "", items.map(itemRow).join(""));
     }
     const rest = offen.filter(i => !i.prio && !KATS.some(k => k.id === itemKat(i)));
     if(rest.length) html += `<div class="grp"><ul class="list">${rest.map(itemRow).join("")}</ul></div>`;
-    if(fertig.length) html += `<div class="grp"><div class="grp-h">✅ Im Wagen<span class="n">${fertig.length}</span></div><ul class="list">${fertig.map(itemRow).join("")}</ul></div>`;
+    if(fertig.length){ listKeys.push("l:wagen"); html += bereich("l:wagen", false, "✅ Im Wagen", fertig.length, vorschau(fertig), "", fertig.map(itemRow).join("")); }
+    html = alleKnoepfe("l", listKeys) + html;
   }
   $("#list").innerHTML = html;
   const act = [];
@@ -252,6 +280,7 @@ function renderListe(){
   renderSugg(); renderStats();
 }
 $("#list").addEventListener("click", e => {
+  if(klappKlick(e, () => listKeys)) return;
   const li = e.target.closest("li[data-id]"); if(!li) return;
   const it = liste.find(i => i.id === li.dataset.id); if(!it) return;
   if(e.target.closest("button[data-a=prio]")){
@@ -521,6 +550,9 @@ function renderVorrat(){
   if(vorratFilter === "knapp") items = items.filter(v => vStatus(v) === "knapp");
   if(vorratFilter === "zuviel") items = items.filter(v => vStatus(v) === "zuviel");
   const q = norm(vSuche); if(q) items = items.filter(v => norm(v.name).includes(q) || norm(v.marke).includes(q));
+  // Gefilterte Ansichten sind kurz: dann alle Bereiche offen
+  const gefiltert = vorratFilter !== "alle" || !!q;
+  vorratKeys = [];
   let html = "";
   if(!vorrat.length){
     html = `<div class="card empty" style="margin-top:14px"><div class="big">🏠</div>Noch nichts im Vorrat.<br>Trag oben ein, was ihr zu Hause habt, oder scanne es beim Einräumen.<br><br><span class="note">Tipp: Fotos von Regal und Kühlschrank an Claude schicken. Du bekommst einen Link, der den ganzen Vorrat auf einmal einträgt.</span></div>`;
@@ -528,8 +560,12 @@ function renderVorrat(){
     for(const k of [...KATS, FALLBACK_KAT].filter((k, n, a) => a.findIndex(x => x.id === k.id) === n)){
       const its = items.filter(v => vKat(v) === k.id); if(!its.length) continue;
       its.sort((a, b) => (b.prio ? 1 : 0) - (a.prio ? 1 : 0) || ["fehlt", "knapp", "ok", "zuviel"].indexOf(vStatus(a)) - ["fehlt", "knapp", "ok", "zuviel"].indexOf(vStatus(b)) || a.name.localeCompare(b.name, "de"));
-      html += `<div class="grp"><div class="grp-h">${esc(k.emoji)} ${esc(k.name)}<span class="n">${its.length}</span></div><ul class="list vlist">${its.map(vRow).join("")}</ul></div>`;
+      const key = "v:" + k.id; vorratKeys.push(key);
+      const zf = its.filter(v => vStatus(v) === "fehlt").length, zk = its.filter(v => vStatus(v) === "knapp").length, zz = its.filter(v => vStatus(v) === "zuviel").length;
+      const info = [zf ? `🔴 ${zf}` : "", zk ? `🟡 ${zk}` : "", zz ? `🔵 ${zz}` : ""].filter(Boolean).join(" · ") || "🟢 alles da";
+      html += bereich(key, true, `${esc(k.emoji)} ${esc(k.name)}`, its.length, info, "vlist", its.map(vRow).join(""), gefiltert);
     }
+    if(html && !gefiltert) html = alleKnoepfe("v", vorratKeys) + html;
     if(!html) html = `<div class="card empty" style="margin-top:14px"><div class="big">✅</div>${vorratFilter === "fehlt" ? "Es fehlt gerade nichts." : vorratFilter === "knapp" ? "Nichts ist knapp." : vorratFilter === "prio" ? "Noch nichts als wichtig markiert. Tippe auf ein Produkt und dann auf „❗ Wichtig“." : vorratFilter === "zuviel" ? "Von nichts zu viel da." : "Nichts gefunden."}</div>`;
   }
   $("#vList").innerHTML = html;
@@ -543,6 +579,7 @@ function renderVorrat(){
 }
 $("#vFilter").addEventListener("click", e => { const b = e.target.closest("button[data-vf]"); if(!b) return; vorratFilter = b.dataset.vf; renderVorrat(); });
 $("#vList").addEventListener("click", e => {
+  if(klappKlick(e, () => vorratKeys)) return;
   const li = e.target.closest("li[data-vid]"); if(!li) return;
   const v = vorrat.find(x => x.id === li.dataset.vid); if(!v) return;
   const a = e.target.closest("button[data-a]");
