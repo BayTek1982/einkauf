@@ -240,6 +240,14 @@
   .prio-h{color:var(--red-t)}
   .prio-list{border-color:#fca5a5}
   .btn.prio-on{background:var(--red-soft); color:var(--red-t); border:1.5px solid #fca5a5}
+  /* Aufklappen */
+  button.grp-h.klapp{width:calc(100% - 8px); background:none; border:0; padding:6px 0; cursor:pointer; font-family:inherit; text-align:left}
+  .grp.zu button.grp-h.klapp{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 12px; margin:0; width:100%; box-shadow:var(--shadow)}
+  .grp.zu{margin-top:8px}
+  .chev{display:inline-block; width:14px; font-size:.9rem}
+  .zu-info{font-weight:600; text-transform:none; letter-spacing:0; color:var(--muted); font-size:.82rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1}
+  .zu-row{display:flex; gap:6px; justify-content:flex-end; margin-top:12px}
+  .zu-row button{border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:999px; padding:5px 11px; font-size:.8rem; font-weight:700; cursor:pointer; font-family:inherit}
   footer{color:var(--muted); font-size:.75rem; text-align:center; margin-top:22px}
   @media (min-width:700px){ .hero h1{font-size:1.8rem} }
 </style>
@@ -373,6 +381,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

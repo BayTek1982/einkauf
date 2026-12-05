@@ -60,3 +60,6 @@ Tab „🏠 Vorrat“: was zu Hause ist (`bestand`) und wie viel mindestens da s
 ### ❗ Wichtig
 - Liste: ❗-Knopf in jeder Zeile oder im Bearbeiten-Blatt. Wichtige Einträge stehen in der Gruppe „❗ Wichtig“ ganz oben (`prio: true`, im Teilen-Link `"p":1`).
 - Vorrat: ❗ bedeutet „immer da haben“. Das Produkt kommt schon bei 🟡 knapp auf die Liste, dort als wichtig markiert. Filter „❗ Wichtig“. Im Link `#vorrat=` ebenfalls `"p":1`.
+
+### Aufklappbare Bereiche
+Bereiche in Liste und Vorrat lassen sich per Tipp auf die Überschrift auf- und zuklappen, dazu gibt es „Alle aufklappen / zuklappen“. Zugeklappt zeigt die Überschrift eine Vorschau (Liste: erste Einträge und Anzahl Angebote, Vorrat: 🔴/🟡/🔵-Zähler). Die Auswahl wird unter `einkauf.zu` gemerkt. Ohne Auswahl ist die Liste offen und der Vorrat zugeklappt. Bei einem Filter oder einer Suche im Vorrat sind alle Bereiche offen.
