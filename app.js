@@ -33,6 +33,8 @@ const tageBis = s => Math.round((parseDay(s) - parseDay(heute())) / 86400000);
 let MAERKTE = [], PRODUKTE = [], KATS = [], ANGEBOTE = [], META = {};
 let liste = load("liste", []);
 if(!Array.isArray(liste)) liste = [];
+let vorrat = load("vorrat", []);
+if(!Array.isArray(vorrat)) vorrat = [];
 let meineMaerkte = load("maerkte", null);
 let offFilter = load("filter", "liste");
 let openProd = null, editId = null;
@@ -70,7 +72,9 @@ async function init(){
   // ältere Einträge nachträglich erkennen
   liste.forEach(i => { if(!i.produktFest) i.produkt = erkenne(i.text + " " + (i.marke || ""), i.code, i.code && !i.katManuell ? i.kat : null); });
   save("liste", liste);
-  renderStand(); renderAll(); checkImport(); nachladen(); offeneWuenscheNachsenden();
+  vorrat.forEach(v => { if(!v.produktFest) v.produkt = erkenne(v.name + " " + (v.marke || ""), v.code, null) || v.produkt || null; });
+  save("vorrat", vorrat);
+  renderStand(); renderAll(); if(!checkVorratImport()) checkImport(); nachladen(); offeneWuenscheNachsenden();
 }
 // Gescannte Einträge ohne Foto (z. B. aus der ersten Version) nachträglich ergänzen
 async function nachladen(){
@@ -200,6 +204,13 @@ function itemRow(i){
     if(st === "offen" || st === "gesendet") deal = `<span class="deal soon">🔎 Angebote werden gesucht …</span>`;
     else if(st === "erledigt") deal = `<span class="deal" style="background:var(--bg); color:var(--muted)">🔎 gerade kein Angebot – wird weiter beobachtet</span>`;
   }
+  let vh = "";
+  if(!i.done){
+    const v = vorratZu(i);
+    if(v){ const st = vStatus(v);
+      if(st === "ok" || st === "zuviel") vh = `<span class="deal vh">🏠 Zu Hause: ${esc(vMenge(v))} – ${st === "zuviel" ? "mehr als genug" : "genug da"}</span>`;
+      else vh = `<span class="deal vh low">🏠 Zu Hause: ${esc(vMenge(v))}${r1(v.soll) ? ` (mind. ${esc(zahl(v.soll))})` : ""}</span>`; }
+  }
   const sub = [];
   if(i.marke) sub.push(`<span class="brand">${esc(i.marke)}</span>`);
   if(i.inhalt) sub.push(esc(i.inhalt));
@@ -209,7 +220,7 @@ function itemRow(i){
     <button class="chk" data-a="toggle" aria-label="abhaken">${i.done ? "✓" : ""}</button>
     ${tile(i)}
     <div class="li-main"><div class="li-name">${mt ? `<span class="qty">${esc(mt)}</span>` : ""}${esc(i.text)}</div>
-      ${sub.length ? `<div class="li-sub">${sub.join(" · ")}</div>` : ""}${deal}</div>
+      ${sub.length ? `<div class="li-sub">${sub.join(" · ")}</div>` : ""}<div class="hints">${deal}${vh}</div></div>
     <span class="go">›</span></li>`;
 }
 function renderListe(){
@@ -231,10 +242,10 @@ function renderListe(){
   $("#list").innerHTML = html;
   const act = [];
   if(offen.length) act.push(`<button class="btn" id="btnShare">📤 Liste schicken</button>`);
-  if(fertig.length) act.push(`<button class="btn ghost" id="btnClear">🧹 Erledigte löschen</button>`);
+  if(fertig.length) act.push(`<button class="btn ghost" id="btnClear">🧹 Erledigte löschen${vorrat.length ? " → Vorrat" : ""}</button>`);
   $("#listActions").innerHTML = act.join("");
   if($("#btnShare")) $("#btnShare").onclick = shareList;
-  if($("#btnClear")) $("#btnClear").onclick = () => { liste = liste.filter(i => !i.done); save("liste", liste); renderAll(); };
+  if($("#btnClear")) $("#btnClear").onclick = () => { const n = gekauftInVorrat(liste.filter(i => i.done)); liste = liste.filter(i => !i.done); save("liste", liste); renderAll(); if(n) toast(`🏠 Vorrat aktualisiert (${n} Produkt${n > 1 ? "e" : ""})`); };
   renderSugg(); renderStats();
 }
 $("#list").addEventListener("click", e => {
@@ -260,13 +271,18 @@ function renderStats(){
 function renderSugg(){
   const q = $("#newItem").value.trim().toLowerCase();
   const auf = new Set(liste.filter(i => !i.done).map(i => i.produkt).filter(Boolean));
+  // Was zu Hause reicht, wird nicht vorgeschlagen; was im Vorrat fehlt, kommt zuerst
+  const genug = new Set(vorrat.filter(v => v.produkt && ["ok", "zuviel"].includes(vStatus(v))).map(v => v.produkt));
+  const fehlt = q ? [] : vorrat.filter(v => vStatus(v) === "fehlt" && !liste.some(i => !i.done && vorratZu(i) === v)).slice(0, 8);
   let vorschl;
   if(q) vorschl = PRODUKTE.filter(p => !auf.has(p.id) && (p.name.toLowerCase().includes(q) || (p.woerter||[]).some(w => w.startsWith(q)))).slice(0, 8);
-  else vorschl = PRODUKTE.filter(p => !auf.has(p.id) && relevante(p.id).length).slice(0, 10);
-  $("#sugg").innerHTML = vorschl.map(p => { const hot = relevante(p.id).length;
+  else vorschl = PRODUKTE.filter(p => !auf.has(p.id) && !genug.has(p.id) && !fehlt.some(v => v.produkt === p.id) && relevante(p.id).length).slice(0, 10);
+  $("#sugg").innerHTML = fehlt.map(v => `<button data-v="${esc(v.id)}" class="fehlt">🔴 ${esc(v.name)}${v.produkt && relevante(v.produkt).length ? " 🏷️" : ""}</button>`).join("") + vorschl.map(p => { const hot = relevante(p.id).length;
     return `<button data-p="${esc(p.id)}" class="${hot ? "hot" : ""}">${esc(p.emoji || "")} ${esc(p.name)}${hot ? " 🏷️" : ""}</button>`; }).join("");
 }
 $("#sugg").addEventListener("click", e => {
+  const bv = e.target.closest("button[data-v]");
+  if(bv){ const v = vorrat.find(x => x.id === bv.dataset.v); if(v && vorratAufListe(v)) toast(`✓ ${v.name}`); return; }
   const b = e.target.closest("button[data-p]"); if(!b) return;
   const p = produkt(b.dataset.p); if(!p) return;
   addItem(p.name, {produkt: p.id}); $("#newItem").value = ""; renderSugg(); toast(`✓ ${p.name}`);
@@ -404,6 +420,265 @@ function checkImport(){
   $("#impNo").onclick = () => { $("#importBanner").innerHTML = ""; };
 }
 
+/* ---------- Vorrat ---------- */
+const VEINHEITEN = ["Stück", "Pack", "Dosen", "Gläser", "Flaschen", "Rollen", "kg", "l"];
+let vorratFilter = "alle", vorratEditId = null, vSuche = "";
+const r1 = n => Math.round((Number(n) || 0) * 10) / 10;
+const zahl = n => String(r1(n)).replace(".", ",");
+const vStep = v => ["kg", "l"].includes(v.einheit) ? 0.5 : 1;
+const vKat = v => v.kat || (v.produkt && produkt(v.produkt) && produkt(v.produkt).kategorie) || "sonst";
+const vMenge = v => `${zahl(v.bestand)}${v.einheit ? " " + v.einheit : ""}`;
+function vStatus(v){
+  const b = r1(v.bestand), s = r1(v.soll);
+  if(s <= 0) return "ok";
+  if(b < s) return "fehlt";
+  if(b === s) return "knapp";
+  if(b > 2 * s && b >= s + 2) return "zuviel";
+  return "ok";
+}
+const V_TXT = {fehlt:"🔴 fehlt", knapp:"🟡 knapp", ok:"🟢 genug", zuviel:"🔵 zu viel"};
+function vTile(v){
+  const img = safeImg(v.bild);
+  if(img) return `<span class="tile" style="background:#fff"><img src="${esc(img)}" alt="" loading="lazy"></span>`;
+  const k = kat(vKat(v)); const p = v.produkt ? produkt(v.produkt) : null;
+  return `<span class="tile" style="background:${safeColor(k.farbe)}">${esc((p && p.emoji) || k.emoji || "🛍️")}</span>`;
+}
+// Vorrats-Eintrag zu einem Listeneintrag: erst gleicher Name, sonst gleiches Produkt
+function vorratZu(i){
+  const t = norm(i.text);
+  return vorrat.find(v => norm(v.name) === t) || (i.produkt && vorrat.find(v => v.produkt === i.produkt)) || null;
+}
+function vorratFinde(name, code, pid){
+  const n = norm(name);
+  if(code){ const c = vorrat.find(v => v.code === code); if(c) return c; }
+  const g = vorrat.find(v => norm(v.name) === n); if(g) return g;
+  if(pid){ const ps = vorrat.filter(v => v.produkt === pid); if(ps.length === 1) return ps[0]; }
+  return null;
+}
+function vorratNeu(name, extra = {}){
+  name = String(name || "").trim().slice(0, 80); if(!name) return null;
+  const v = {id: uid(), name, bestand: 1, soll: 1, einheit: "", ...extra};
+  v.produkt = v.produkt || erkenne(name + " " + (extra.marke || ""), extra.code, extra.code ? extra.kat : null) || null;
+  vorrat.unshift(v); save("vorrat", vorrat);
+  return v;
+}
+function vorratAufListe(v){
+  if(liste.some(i => !i.done && vorratZu(i) === v)) return false;
+  const fehlt = Math.max(1, Math.ceil(r1(v.soll) - r1(v.bestand)));
+  const extra = {menge: ["kg", "l"].includes(v.einheit) ? 1 : fehlt};
+  if(v.produkt) extra.produkt = v.produkt;
+  if(v.code) extra.code = v.code;
+  if(safeImg(v.bild)) extra.bild = v.bild;
+  if(v.kat) extra.kat = v.kat;
+  addItem(v.name, extra);
+  return true;
+}
+// delta < 0 = verbraucht. Fällt der Bestand dabei unter die Mindestmenge, kommt das Produkt auf die Liste.
+function vorratAendern(v, delta){
+  const vorher = vStatus(v);
+  v.bestand = Math.max(0, r1(r1(v.bestand) + delta)); save("vorrat", vorrat);
+  let msg = `${v.name}: ${vMenge(v)}`;
+  if(delta < 0 && vStatus(v) === "fehlt" && vorher !== "fehlt" && vorratAufListe(v)) msg += " · 🛒 auf die Liste gesetzt";
+  renderAll(); toast(msg);
+}
+function vDeal(v, st){
+  const o = v.produkt ? relevante(v.produkt)[0] : null; if(!o) return "";
+  const w = wann(o); const t = `${euro(o.preis)} · ${markt(o.markt).name} · ${w.txt}`;
+  if(st === "fehlt" || st === "knapp") return `<span class="deal ${w.soon ? "soon" : ""}">🏷️ Jetzt kaufen: ${esc(t)}</span>`;
+  return `<span class="deal grau">🏷️ Im Angebot (${esc(t)}), du hast aber genug</span>`;
+}
+function vRow(v){
+  const st = vStatus(v);
+  return `<li data-vid="${esc(v.id)}">
+    ${vTile(v)}
+    <div class="li-main"><div class="li-name">${esc(v.name)}</div>
+      <div class="li-sub"><span class="vst ${st}">${V_TXT[st]}</span> ${esc(vMenge(v))}${r1(v.soll) > 0 ? ` · mind. ${esc(zahl(v.soll))}` : ""}${v.marke ? ` · <span class="brand">${esc(v.marke)}</span>` : ""}</div>
+      ${vDeal(v, st)}</div>
+    <div class="mini"><button data-a="minus" aria-label="eins verbraucht">−</button><span class="num">${esc(zahl(v.bestand))}</span><button data-a="plus" aria-label="eins dazu">＋</button></div></li>`;
+}
+function renderVorrat(){
+  const z = {fehlt:0, knapp:0, ok:0, zuviel:0}; vorrat.forEach(v => z[vStatus(v)]++);
+  if(z.fehlt) $("#vorratBadge").dataset.n = z.fehlt; else delete $("#vorratBadge").dataset.n;
+  const chips = [["alle", `Alle ${vorrat.length}`], ["fehlt", `🔴 Fehlt ${z.fehlt}`], ["knapp", `🟡 Knapp ${z.knapp}`], ["zuviel", `🔵 Zu viel ${z.zuviel}`]];
+  $("#vFilter").innerHTML = chips.map(([k, t]) => `<button data-vf="${k}" class="${vorratFilter === k ? "on" : ""}">${t}</button>`).join("");
+  let items = vorrat;
+  if(vorratFilter === "fehlt") items = items.filter(v => vStatus(v) === "fehlt");
+  if(vorratFilter === "knapp") items = items.filter(v => vStatus(v) === "knapp");
+  if(vorratFilter === "zuviel") items = items.filter(v => vStatus(v) === "zuviel");
+  const q = norm(vSuche); if(q) items = items.filter(v => norm(v.name).includes(q) || norm(v.marke).includes(q));
+  let html = "";
+  if(!vorrat.length){
+    html = `<div class="card empty" style="margin-top:14px"><div class="big">🏠</div>Noch nichts im Vorrat.<br>Trag oben ein, was ihr zu Hause habt, oder scanne es beim Einräumen.<br><br><span class="note">Tipp: Fotos von Regal und Kühlschrank an Claude schicken. Du bekommst einen Link, der den ganzen Vorrat auf einmal einträgt.</span></div>`;
+  } else {
+    for(const k of [...KATS, FALLBACK_KAT].filter((k, n, a) => a.findIndex(x => x.id === k.id) === n)){
+      const its = items.filter(v => vKat(v) === k.id); if(!its.length) continue;
+      its.sort((a, b) => ["fehlt", "knapp", "ok", "zuviel"].indexOf(vStatus(a)) - ["fehlt", "knapp", "ok", "zuviel"].indexOf(vStatus(b)) || a.name.localeCompare(b.name, "de"));
+      html += `<div class="grp"><div class="grp-h">${esc(k.emoji)} ${esc(k.name)}<span class="n">${its.length}</span></div><ul class="list vlist">${its.map(vRow).join("")}</ul></div>`;
+    }
+    if(!html) html = `<div class="card empty" style="margin-top:14px"><div class="big">✅</div>${vorratFilter === "fehlt" ? "Es fehlt gerade nichts." : vorratFilter === "knapp" ? "Nichts ist knapp." : vorratFilter === "zuviel" ? "Von nichts zu viel da." : "Nichts gefunden."}</div>`;
+  }
+  $("#vList").innerHTML = html;
+  const offenFehlt = vorrat.filter(v => vStatus(v) === "fehlt" && !liste.some(i => !i.done && vorratZu(i) === v));
+  const act = [];
+  if(offenFehlt.length) act.push(`<button class="btn" id="vAlleListe">🛒 Fehlendes auf die Liste (${offenFehlt.length})</button>`);
+  if(vorrat.length) act.push(`<button class="btn ghost" id="vShare">📤 Vorrat schicken</button>`);
+  $("#vActions").innerHTML = act.join("");
+  if($("#vAlleListe")) $("#vAlleListe").onclick = () => { let n = 0; offenFehlt.forEach(v => { if(vorratAufListe(v)) n++; }); renderAll(); toast(`🛒 ${n} Produkte auf die Liste gesetzt`); };
+  if($("#vShare")) $("#vShare").onclick = vorratSchicken;
+}
+$("#vFilter").addEventListener("click", e => { const b = e.target.closest("button[data-vf]"); if(!b) return; vorratFilter = b.dataset.vf; renderVorrat(); });
+$("#vList").addEventListener("click", e => {
+  const li = e.target.closest("li[data-vid]"); if(!li) return;
+  const v = vorrat.find(x => x.id === li.dataset.vid); if(!v) return;
+  const a = e.target.closest("button[data-a]");
+  if(a) vorratAendern(v, (a.dataset.a === "plus" ? 1 : -1) * vStep(v));
+  else openVorrat(v.id);
+});
+function vorratHinzu(){
+  const name = $("#vNeu").value.trim(); if(!name) return;
+  $("#vNeu").value = "";
+  const da = vorratFinde(name, null, erkenne(name));
+  if(da && norm(da.name) === norm(name)){ vorratAendern(da, vStep(da)); return; }
+  const v = vorratNeu(name); renderAll(); if(v) openVorrat(v.id);
+}
+$("#vAdd").onclick = vorratHinzu;
+$("#vNeu").addEventListener("keydown", e => { if(e.key === "Enter") vorratHinzu(); });
+$("#vNeu").addEventListener("input", () => { vSuche = $("#vNeu").value; renderVorrat(); });
+$("#vScanRein").onclick = () => startScan("einraeumen");
+$("#vScanRaus").onclick = () => startScan("verbraucht");
+
+/* Vorrat bearbeiten */
+function openVorrat(id){ vorratEditId = id; renderVorratEdit(); $("#vorratSheet").classList.add("on"); }
+function vKeep(v){
+  const n = $("#veName"); if(n && n.value.trim()) v.name = n.value.trim().slice(0, 80);
+  const m = $("#veMarke"); if(m) v.marke = m.value.trim().slice(0, 60);
+}
+function closeVorrat(){
+  const v = vorrat.find(x => x.id === vorratEditId);
+  if(v){ vKeep(v); if(!v.produktFest) v.produkt = erkenne(v.name + " " + (v.marke || ""), v.code, null) || v.produkt || null; save("vorrat", vorrat); }
+  vorratEditId = null; $("#vorratSheet").classList.remove("on"); renderAll();
+}
+function renderVorratEdit(){
+  const v = vorrat.find(x => x.id === vorratEditId); if(!v){ $("#vorratSheet").classList.remove("on"); return; }
+  const offs = v.produkt ? relevante(v.produkt).slice(0, 3) : [];
+  const st = vStatus(v);
+  $("#vorratBox").innerHTML = `<div class="grab"></div>
+    <div class="ed-top">${vTile(v)}<input id="veName" value="${esc(v.name)}" maxlength="80" aria-label="Name"></div>
+    <div><span class="vst ${st}">${V_TXT[st]}</span></div>
+    <span class="lbl">Wie viel ist da?</span>
+    <div class="stepper"><button data-b="-1" aria-label="weniger">−</button><span class="num">${esc(zahl(v.bestand))}</span><button data-b="1" aria-label="mehr">＋</button></div>
+    <span class="lbl">Mindestens da haben <span style="text-transform:none; font-weight:500">(0 = egal)</span></span>
+    <div class="stepper"><button data-m="-1" aria-label="weniger">−</button><span class="num">${esc(zahl(v.soll))}</span><button data-m="1" aria-label="mehr">＋</button></div>
+    <p class="note">Fällt der Bestand darunter, schlägt die App das Produkt für die Liste vor. Mit „−“ in der Vorratsliste oder „Aufgebraucht“ scannen kommt es automatisch auf die Liste.</p>
+    <span class="lbl">Einheit</span>
+    <div class="units">${["", ...VEINHEITEN].map(u => `<button data-u="${esc(u)}" class="${(v.einheit || "") === u ? "on" : ""}">${u ? esc(u) : "–"}</button>`).join("")}</div>
+    <span class="lbl">Marke</span>
+    <input class="field" id="veMarke" value="${esc(v.marke || "")}" placeholder="z. B. Barilla" maxlength="60">
+    <span class="lbl">Bereich</span>
+    <div class="kats">${KATS.map(k => `<button data-k="${esc(k.id)}" class="${vKat(v) === k.id ? "on" : ""}">${esc(k.emoji)} ${esc(k.name)}</button>`).join("")}</div>
+    ${offs.length ? `<span class="lbl">🏷️ Angebote dafür</span><div class="ed-deals">${offs.map(offRow).join("")}</div>` : ""}
+    ${v.code ? `<p class="note">Barcode ${esc(v.code)}</p>` : ""}
+    <div class="ed-actions"><button class="btn danger" id="veDel">🗑️</button><button class="btn ghost" id="veListe">🛒 Auf die Liste</button><button class="btn" id="veOk">Fertig</button></div>`;
+}
+$("#vorratBox").addEventListener("click", e => {
+  const v = vorrat.find(x => x.id === vorratEditId); if(!v) return;
+  const b = e.target.closest("button[data-b]"), m = e.target.closest("button[data-m]"), u = e.target.closest("button[data-u]"), k = e.target.closest("button[data-k]");
+  if(b){ vKeep(v); v.bestand = Math.max(0, r1(r1(v.bestand) + vStep(v) * Number(b.dataset.b))); }
+  else if(m){ vKeep(v); v.soll = Math.max(0, r1(r1(v.soll) + vStep(v) * Number(m.dataset.m))); }
+  else if(u){ vKeep(v); v.einheit = u.dataset.u; }
+  else if(k){ vKeep(v); v.kat = k.dataset.k; }
+  else if(e.target.id === "veOk"){ closeVorrat(); return; }
+  else if(e.target.id === "veListe"){ vKeep(v); save("vorrat", vorrat); const ok = vorratAufListe(v); toast(ok ? `🛒 ${v.name} auf die Liste gesetzt` : `${v.name} steht schon auf der Liste`); renderVorratEdit(); return; }
+  else if(e.target.id === "veDel"){ vorrat = vorrat.filter(x => x !== v); save("vorrat", vorrat); vorratEditId = null; $("#vorratSheet").classList.remove("on"); renderAll(); toast("Aus dem Vorrat gelöscht"); return; }
+  else return;
+  save("vorrat", vorrat); renderVorratEdit();
+});
+$("#vorratSheet").addEventListener("click", e => { if(e.target.id === "vorratSheet") closeVorrat(); });
+
+/* Gekaufte Einträge in den Vorrat übernehmen */
+function gekauftInVorrat(items){
+  let n = 0;
+  for(const i of items){
+    const v = vorratZu(i); if(!v) continue;
+    const m = Number(i.menge) || 1; let plus = 1;
+    if(!i.einheit || ["Stück", "Pack"].includes(i.einheit)) plus = ["kg", "l"].includes(v.einheit) ? 1 : m;
+    else if(i.einheit === v.einheit) plus = m;
+    else if(i.einheit === "g" && v.einheit === "kg") plus = m / 1000;
+    v.bestand = r1(r1(v.bestand) + plus); n++;
+  }
+  if(n) save("vorrat", vorrat);
+  return n;
+}
+
+/* Scannen in den Vorrat */
+function vorratScan(modus, d){
+  const v = vorratFinde(d.name, d.code, erkenne(d.name + " " + (d.marke || ""), d.code, d.kat || null));
+  if(modus === "verbraucht"){
+    if(!v){ toast(`„${d.name.slice(0, 30)}“ ist nicht im Vorrat`); return; }
+    if(d.code && !v.code){ v.code = d.code; }
+    vorratAendern(v, -vStep(v)); return;
+  }
+  if(v){ if(d.code && !v.code) v.code = d.code; if(!v.bild && d.bild) v.bild = d.bild; vorratAendern(v, vStep(v)); return; }
+  const neu = vorratNeu(d.name, {code: d.code, marke: d.marke, bild: d.bild, kat: d.kat});
+  renderAll(); toast(`🏠 ${d.name.slice(0, 30)} im Vorrat eingetragen`);
+  if(neu) setTimeout(() => openVorrat(neu.id), 350);
+}
+
+/* Vorrat teilen und übernehmen (Link #vorrat=…) */
+async function teilen(title, text, kopiert){
+  if(navigator.share){
+    try{ await navigator.share({title, text}); return; }catch(e){ if(e && e.name === "AbortError") return; }
+  }
+  try{ await navigator.clipboard.writeText(text); toast(kopiert); }
+  catch(e){ window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener"); }
+}
+function vorratSchicken(){
+  const daten = vorrat.map(v => { const o = {t: v.name, b: r1(v.bestand)}; if(r1(v.soll)) o.s = r1(v.soll); if(v.einheit) o.e = v.einheit; if(v.marke) o.m = v.marke; if(v.kat) o.k = v.kat; if(v.code) o.c = v.code; return o; });
+  const link = location.origin + location.pathname + "#vorrat=" + b64enc(JSON.stringify(daten));
+  const text = `🏠 Vorrat (${vorrat.length} Produkte)\n` + vorrat.map(v => `• ${v.name}: ${vMenge(v)}`).join("\n") + "\n\nIn der App übernehmen:\n" + link;
+  teilen("Vorrat", text, "Vorrat kopiert – jetzt z. B. in WhatsApp einfügen");
+}
+function checkVorratImport(){
+  const m = location.hash.match(/^#vorrat=([A-Za-z0-9_-]{1,30000})$/);
+  if(!m) return false;
+  let roh = [];
+  try{ roh = JSON.parse(b64dec(m[1])); }catch(e){}
+  history.replaceState(null, "", location.pathname);
+  if(!Array.isArray(roh)) return true;
+  const zahlOk = (x, max) => { const n = Number(x); return isFinite(n) && n >= 0 && n <= max ? r1(n) : null; };
+  const items = roh.slice(0, 300).map(x => {
+    if(!x || typeof x.t !== "string" || !x.t.trim()) return null;
+    return {name: x.t.trim().slice(0, 80), bestand: zahlOk(x.b, 100000) ?? 1, soll: zahlOk(x.s, 1000),
+      einheit: VEINHEITEN.includes(x.e) ? x.e : "", marke: typeof x.m === "string" ? x.m.slice(0, 60) : "",
+      kat: typeof x.k === "string" && KATS.some(k => k.id === x.k) ? x.k : undefined,
+      code: typeof x.c === "string" ? x.c.replace(/\D/g, "").slice(0, 14) : ""};
+  }).filter(Boolean);
+  if(!items.length) return true;
+  const alt = items.filter(x => vorratFinde(x.name, x.code, null)).length;
+  show("vorrat");
+  $("#vImportBanner").innerHTML = `<div class="banner"><b>📥 Vorrat übernehmen</b> (${items.length} Produkte${alt ? `, davon ${alt} schon da – Bestand wird aktualisiert` : ""})
+    <div class="note" style="margin:4px 0 10px">${items.slice(0, 10).map(i => esc(i.name)).join(", ")}${items.length > 10 ? " …" : ""}</div>
+    <div class="row-actions" style="margin:0"><button class="btn" id="vImpYes">Übernehmen</button><button class="btn ghost" id="vImpNo">Nein danke</button></div></div>`;
+  $("#vImpYes").onclick = () => {
+    for(const x of items.slice().reverse()){
+      const v = vorratFinde(x.name, x.code, null);
+      if(v){ v.bestand = x.bestand; if(x.soll !== null) v.soll = x.soll; if(x.einheit) v.einheit = x.einheit; if(x.kat) v.kat = x.kat; if(x.marke && !v.marke) v.marke = x.marke; if(x.code && !v.code) v.code = x.code; }
+      else { const e = {bestand: x.bestand, soll: x.soll ?? 1, einheit: x.einheit}; if(x.marke) e.marke = x.marke; if(x.kat) e.kat = x.kat; if(x.code) e.code = x.code; vorratNeu(x.name, e); }
+    }
+    save("vorrat", vorrat); $("#vImportBanner").innerHTML = ""; renderAll(); toast(`🏠 ${items.length} Produkte im Vorrat`);
+  };
+  $("#vImpNo").onclick = () => { $("#vImportBanner").innerHTML = ""; };
+  return true;
+}
+
+function vorratBadge(pid){
+  const vs = vorrat.filter(v => v.produkt === pid); if(!vs.length) return "";
+  const st = vs.map(vStatus);
+  if(st.includes("fehlt")) return '<span class="vb fehlt">🏠 FEHLT</span>';
+  if(st.every(x => x === "zuviel")) return '<span class="vb zuviel">🏠 ZU VIEL DA</span>';
+  return '<span class="vb ok">🏠 GENUG DA</span>';
+}
+
 /* ---------- Angebote ---------- */
 function mkBadge(m){
   const u = safeUrl(m.prospekt);
@@ -451,7 +726,7 @@ function renderAngebote(){
   const bald = prods.filter(p => !jetzt.includes(p));
   const card = p => {
     const offs = relevante(p.id); const min = Math.min(...offs.map(o => o.preis));
-    return `<div class="card"><h3>${prodTile(p)}${esc(p.name)}${aufListe.has(p.id) ? '<span class="onlist">AUF DER LISTE</span>' : ""}</h3>
+    return `<div class="card"><h3>${prodTile(p)}${esc(p.name)}<span class="badges">${aufListe.has(p.id) ? '<span class="onlist">AUF DER LISTE</span>' : ""}${vorratBadge(p.id)}</span></h3>
       ${offs.map(o => offRow(o, o.preis === min && offs.length > 1)).join("")}</div>`;
   };
   let html = "";
@@ -586,11 +861,14 @@ function show(v){
   window.scrollTo({top:0});
 }
 document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if(b) show(b.dataset.v); });
-function renderAll(){ renderListe(); renderAngebote(); renderProdukte(); renderMaerkte(); renderProspekte(); }
+function renderAll(){ renderListe(); renderVorrat(); renderAngebote(); renderProdukte(); renderMaerkte(); renderProspekte(); }
 
 /* ---------- Scanner ---------- */
-let scanner = null, scanning = false, busy = false;
-async function startScan(){
+let scanner = null, scanning = false, busy = false, scanZiel = "liste";
+const SCAN_TITEL = {liste:"📷 Barcode scannen", einraeumen:"📥 Einräumen: Barcode scannen", verbraucht:"📤 Aufgebraucht: Barcode scannen"};
+async function startScan(ziel){
+  scanZiel = SCAN_TITEL[ziel] ? ziel : "liste";
+  $("#scanTitel").textContent = SCAN_TITEL[scanZiel];
   $("#scanSheet").classList.add("on");
   if(typeof Html5Qrcode === "undefined"){ $("#scanMsg").textContent = "Scanner konnte nicht geladen werden. Bitte den Namen eintippen."; return; }
   $("#scanMsg").textContent = "Halte den Barcode in den Rahmen …";
@@ -627,6 +905,7 @@ async function onCode(code){
   code = String(code).replace(/\D/g, "");
   await stopScan();
   if(code.length < 8 || code.length > 14){ busy = false; toast("Barcode nicht erkannt"); return; }
+  if(scanZiel !== "liste"){ const v = vorrat.find(x => x.code === code); if(v){ busy = false; vorratAendern(v, (scanZiel === "verbraucht" ? -1 : 1) * vStep(v)); return; } }
   toast("Suche Produkt …");
   const info = await offLaden(code);
   busy = false;
@@ -639,17 +918,21 @@ async function onCode(code){
     name = name.replace(/\s+\d+([.,]\d+)?\s*(x\s*\d+([.,]\d+)?\s*)?(g|kg|ml|l|cl|stück|stk)\b.*$/i, "").trim() || name;
     if(!name) name = marke || "Produkt " + code;
     const k = katAusOFF(info.categories_tags);
+    if(scanZiel !== "liste"){ vorratScan(scanZiel, {code, name, marke, kat: k || undefined, bild: safeImg(info.image_front_small_url) || ""}); return; }
     const extra = {code, katV3: true, marke, inhalt: String(info.quantity || "").trim().slice(0, 30), bild: safeImg(info.image_front_small_url) || "", suche: (info.categories_tags || []).join(" ").replace(/en:|de:|-/g, " ")};
     if(k) extra.kat = k;
     const it = addItem(name, extra);
     toast("✓ " + (marke ? marke + " " : "") + name.slice(0, 40));
     if(it) setTimeout(() => openEdit(it.id), 350);
+  } else if(scanZiel !== "liste"){
+    show("vorrat"); $("#vNeu").focus();
+    toast(scanZiel === "verbraucht" ? "Produkt nicht gefunden – bitte im Vorrat mit „−“ abziehen" : "Produkt nicht in der Datenbank – bitte Namen eintippen");
   } else {
     $("#newItem").value = ""; $("#newItem").placeholder = "Nicht gefunden – Namen eintippen"; $("#newItem").focus();
     toast("Produkt nicht in der Datenbank – bitte Namen eintippen");
   }
 }
-$("#btnScan").onclick = startScan;
+$("#btnScan").onclick = () => startScan("liste");
 $("#btnScanClose").onclick = stopScan;
 
 init();

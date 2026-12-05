@@ -19,11 +19,13 @@
     --acc:#16a34a; --acc2:#15803d; --acc-soft:#e6f6eb; --warn:#c2410c; --warn-soft:#fff1e3; --red:#dc2626;
     --shadow:0 1px 2px rgba(20,40,25,.06), 0 4px 14px rgba(20,40,25,.06);
     --tile-dark:0;
+    --red-t:#b91c1c; --red-soft:#fee2e2; --yel:#a16207; --yel-soft:#fef3c7; --blue:#1d4ed8; --blue-soft:#dbeafe;
   }
   @media (prefers-color-scheme: dark){
     :root{ --bg:#0d1510; --card:#17211a; --line:#26352b; --text:#e6efe8; --muted:#93a597;
       --acc:#22c55e; --acc2:#16a34a; --acc-soft:#16301f; --warn:#fb923c; --warn-soft:#3a2312;
-      --shadow:none; --tile-dark:1; }
+      --shadow:none; --tile-dark:1;
+      --red-t:#fca5a5; --red-soft:#3b1515; --yel:#fcd34d; --yel-soft:#3a2d0a; --blue:#93c5fd; --blue-soft:#172554; }
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0}
@@ -209,6 +211,28 @@
   .mk-set .dot{width:12px; height:12px; border-radius:50%}
   .mk-set input{width:20px; height:20px; accent-color:var(--acc); margin-left:auto}
   a{color:var(--acc2)}
+  /* Vorrat */
+  .hints{display:flex; flex-direction:column; align-items:flex-start}
+  .deal.grau{background:var(--bg); color:var(--muted); font-weight:600}
+  .deal.vh{background:var(--blue-soft); color:var(--blue)}
+  .deal.vh.low{background:var(--red-soft); color:var(--red-t)}
+  .sugg button.fehlt{border-color:#fca5a5; background:var(--red-soft)}
+  .vst{display:inline-block; font-size:.72rem; font-weight:800; padding:1px 7px; border-radius:7px; margin-right:2px}
+  .vst.fehlt{background:var(--red-soft); color:var(--red-t)}
+  .vst.knapp{background:var(--yel-soft); color:var(--yel)}
+  .vst.ok{background:var(--acc-soft); color:var(--acc2)}
+  .vst.zuviel{background:var(--blue-soft); color:var(--blue)}
+  .vlist li{gap:10px}
+  .mini{flex:0 0 auto; display:flex; align-items:center; gap:4px}
+  .mini button{width:38px; height:38px; border-radius:11px; border:1.5px solid var(--line); background:var(--bg); color:var(--text); font-size:1.2rem; font-weight:800; cursor:pointer; font-family:inherit}
+  .mini .num{min-width:28px; text-align:center; font-weight:800}
+  .vscan{display:flex; gap:8px; margin-top:8px}
+  .vscan .btn{flex:1; min-height:42px; font-size:.92rem}
+  .badges{margin-left:auto; display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end}
+  .vb{font-size:.7rem; font-weight:800; padding:3px 8px; border-radius:7px}
+  .vb.fehlt{background:var(--red-soft); color:var(--red-t)}
+  .vb.ok{background:var(--blue-soft); color:var(--blue)}
+  .vb.zuviel{background:var(--blue-soft); color:var(--blue)}
   footer{color:var(--muted); font-size:.75rem; text-align:center; margin-top:22px}
   @media (min-width:700px){ .hero h1{font-size:1.8rem} }
 </style>
@@ -236,6 +260,24 @@
     </div>
     <div id="list"></div>
     <div class="row-actions" id="listActions"></div>
+  </section>
+
+  <!-- VORRAT -->
+  <section class="view" id="v-vorrat">
+    <div id="vImportBanner"></div>
+    <div class="addbox">
+      <div class="add">
+        <input id="vNeu" placeholder="Was habt ihr zu Hause?" autocomplete="off" enterkeyhint="done" maxlength="80">
+        <button class="btn icon" id="vAdd" aria-label="In den Vorrat">＋</button>
+      </div>
+      <div class="vscan">
+        <button class="btn ghost" id="vScanRein">📥 Einräumen</button>
+        <button class="btn ghost" id="vScanRaus">📤 Aufgebraucht</button>
+      </div>
+    </div>
+    <div class="chips" id="vFilter" style="margin-top:12px"></div>
+    <div id="vList"></div>
+    <div class="row-actions" id="vActions"></div>
   </section>
 
   <!-- ANGEBOTE -->
@@ -276,8 +318,10 @@
         <p>• <b>Eintragen:</b> Tippe oder scanne einen Barcode. Tippst du auf einen Eintrag, kannst du Menge, Marke und eine Notiz ergänzen.</p>
         <p>• <b>Angebote:</b> Grün heißt: jetzt im Angebot. Orange heißt: kommt bald. Preise können je Filiale leicht abweichen. Was genau gilt, steht im Prospekt.</p>
         <p>• <b>Im Laden:</b> Unter „Angebote“ auf „🏪 Nach Geschäft“ tippen und den Markt wählen – dann siehst du alles, was dort gerade im Angebot ist. Mit der 🔍 Lupe findest du einzelne Artikel.</p>
+        <p>• <b>Vorrat:</b> Unter „🏠 Vorrat“ steht, was ihr zu Hause habt, und wie viel mindestens da sein soll. 🔴 fehlt · 🟡 knapp · 🟢 genug · 🔵 zu viel. „📥 Einräumen“ und „📤 Aufgebraucht“ zählen per Barcode hoch und runter. Fällt etwas unter die Mindestmenge, kommt es auf die Liste. „Erledigte löschen“ zählt Gekauftes zum Vorrat dazu.</p>
+        <p>• <b>Vorrat per Foto:</b> Fotos von Regal und Kühlschrank an Claude schicken. Du bekommst einen Link, der den Vorrat auf einmal einträgt.</p>
         <p>• <b>Teilen:</b> „Liste schicken“ erzeugt einen Link. Wer ihn öffnet, übernimmt die Liste mit einem Tipp.</p>
-        <p>• Deine Liste bleibt nur auf deinem Handy gespeichert.</p>
+        <p>• Deine Liste und dein Vorrat bleiben nur auf deinem Handy gespeichert.</p>
       </div>
     </div>
     <footer>Bayazit Einkauf · Produktdaten beim Scannen: <a href="https://de.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a></footer>
@@ -286,6 +330,7 @@
 
 <nav><div class="in">
   <button data-v="liste" class="on"><span class="i">📝</span>Liste</button>
+  <button data-v="vorrat"><span class="i badge" id="vorratBadge">🏠</span>Vorrat</button>
   <button data-v="angebote"><span class="i badge" id="dealBadge">🏷️</span>Angebote</button>
   <button data-v="produkte"><span class="i">📈</span>Verlauf</button>
   <button data-v="mehr"><span class="i">⚙️</span>Mehr</button>
@@ -295,7 +340,7 @@
 <div class="sheet" id="scanSheet">
   <div class="box">
     <div class="grab"></div>
-    <h2>📷 Barcode scannen</h2>
+    <h2 id="scanTitel">📷 Barcode scannen</h2>
     <div id="reader"></div>
     <div id="scanMsg"></div>
     <button class="btn ghost" id="btnScanClose" style="width:100%">Schließen</button>
@@ -307,6 +352,11 @@
   <div class="box" id="editBox"></div>
 </div>
 
+<!-- Vorrat bearbeiten -->
+<div class="sheet" id="vorratSheet">
+  <div class="box" id="vorratBox"></div>
+</div>
+
 <!-- Bild groß -->
 <div class="zoom" id="zoom" role="dialog" aria-label="Bild groß">
   <button class="zx" id="zoomX" aria-label="Schließen">✕</button>
@@ -315,6 +365,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
