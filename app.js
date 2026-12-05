@@ -353,9 +353,10 @@ function offeneWuenscheNachsenden(){
 
 /* ---------- Eintrag bearbeiten ---------- */
 function openEdit(id){
-  editId = id; renderEdit(); $("#editSheet").classList.add("on");
+  editId = id; renderEdit();
+  if(!$("#editSheet").classList.contains("on")){ $("#editSheet").classList.add("on"); ebeneAuf("edit"); }
 }
-function closeEdit(){
+function closeEdit(vomZurueck){
   const it = liste.find(i => i.id === editId);
   if(it){
     const n = $("#edName"); if(n && n.value.trim()) it.text = n.value.trim().slice(0, 80);
@@ -366,6 +367,7 @@ function closeEdit(){
     save("liste", liste);
   }
   editId = null; $("#editSheet").classList.remove("on"); renderAll();
+  if(vomZurueck !== true) ebeneZu();
 }
 function renderEdit(){
   const it = liste.find(i => i.id === editId); if(!it){ $("#editSheet").classList.remove("on"); return; }
@@ -406,7 +408,7 @@ $("#editBox").addEventListener("click", e => {
   } else if(e.target.id === "edOk"){ closeEdit(); }
   else if(e.target.id === "edPrio"){ keepInputs(it); it.prio = !it.prio; save("liste", liste); renderEdit(); }
   else if(e.target.id === "edWunsch"){ keepInputs(it); wunschSenden(it, true); }
-  else if(e.target.id === "edDel"){ liste = liste.filter(i => i !== it); save("liste", liste); editId = null; $("#editSheet").classList.remove("on"); renderAll(); toast("Gelöscht"); }
+  else if(e.target.id === "edDel"){ liste = liste.filter(i => i !== it); save("liste", liste); editId = null; $("#editSheet").classList.remove("on"); renderAll(); ebeneZu(); toast("Gelöscht"); }
 });
 function keepInputs(it){
   const n = $("#edName"); if(n && n.value.trim()) it.text = n.value.trim().slice(0, 80);
@@ -600,15 +602,19 @@ $("#vScanRein").onclick = () => startScan("einraeumen");
 $("#vScanRaus").onclick = () => startScan("verbraucht");
 
 /* Vorrat bearbeiten */
-function openVorrat(id){ vorratEditId = id; renderVorratEdit(); $("#vorratSheet").classList.add("on"); }
+function openVorrat(id){
+  vorratEditId = id; renderVorratEdit();
+  if(!$("#vorratSheet").classList.contains("on")){ $("#vorratSheet").classList.add("on"); ebeneAuf("vorrat"); }
+}
 function vKeep(v){
   const n = $("#veName"); if(n && n.value.trim()) v.name = n.value.trim().slice(0, 80);
   const m = $("#veMarke"); if(m) v.marke = m.value.trim().slice(0, 60);
 }
-function closeVorrat(){
+function closeVorrat(vomZurueck){
   const v = vorrat.find(x => x.id === vorratEditId);
   if(v){ vKeep(v); if(!v.produktFest) v.produkt = erkenne(v.name + " " + (v.marke || ""), v.code, null) || v.produkt || null; save("vorrat", vorrat); }
   vorratEditId = null; $("#vorratSheet").classList.remove("on"); renderAll();
+  if(vomZurueck !== true) ebeneZu();
 }
 function renderVorratEdit(){
   const v = vorrat.find(x => x.id === vorratEditId); if(!v){ $("#vorratSheet").classList.remove("on"); return; }
@@ -644,7 +650,7 @@ $("#vorratBox").addEventListener("click", e => {
   else if(e.target.id === "vePrio"){ vKeep(v); v.prio = !v.prio; }
   else if(e.target.id === "veOk"){ closeVorrat(); return; }
   else if(e.target.id === "veListe"){ vKeep(v); save("vorrat", vorrat); const ok = vorratAufListe(v); toast(ok ? `🛒 ${v.name} auf die Liste gesetzt` : `${v.name} steht schon auf der Liste`); renderVorratEdit(); return; }
-  else if(e.target.id === "veDel"){ vorrat = vorrat.filter(x => x !== v); save("vorrat", vorrat); vorratEditId = null; $("#vorratSheet").classList.remove("on"); renderAll(); toast("Aus dem Vorrat gelöscht"); return; }
+  else if(e.target.id === "veDel"){ vorrat = vorrat.filter(x => x !== v); save("vorrat", vorrat); vorratEditId = null; $("#vorratSheet").classList.remove("on"); renderAll(); ebeneZu(); toast("Aus dem Vorrat gelöscht"); return; }
   else return;
   save("vorrat", vorrat); renderVorratEdit();
 });
@@ -910,7 +916,27 @@ $("#mkSet").addEventListener("change", () => {
 });
 
 /* ---------- Navigation ---------- */
-function show(v){
+/* Zurück-Taste (Android): jede offene Ebene – Ansicht, Fenster, Scanner, Bild – bekommt einen
+   eigenen Verlaufseintrag. „Zurück“ schließt dann die oberste Ebene, statt die App zu beenden. */
+let popIgnorieren = 0;
+function ebeneAuf(name){ try{ history.pushState({ebene: name}, ""); }catch(e){} }
+function ebeneZu(){ if(history.state && history.state.ebene){ popIgnorieren++; history.back(); } }
+const aktuelleAnsicht = () => (document.querySelector(".view.on")?.id || "v-liste").slice(2);
+window.addEventListener("popstate", () => {
+  if(popIgnorieren > 0){ popIgnorieren--; return; }
+  const offen = sel => $(sel).classList.contains("on");
+  if(offen("#zoom")) schliesseBild(false);
+  else if(offen("#scanSheet")) stopScan(true);
+  else if(offen("#vorratSheet")) closeVorrat(true);
+  else if(offen("#editSheet")) closeEdit(true);
+  else if(aktuelleAnsicht() !== "liste") show("liste", true);
+});
+function show(v, vomZurueck){
+  const vorher = aktuelleAnsicht();
+  if(vomZurueck !== true && vorher !== v){
+    if(vorher === "liste") ebeneAuf("ansicht");
+    else if(v === "liste") ebeneZu();
+  }
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   window.scrollTo({top:0});
@@ -924,7 +950,7 @@ const SCAN_TITEL = {liste:"📷 Barcode scannen", einraeumen:"📥 Einräumen: B
 async function startScan(ziel){
   scanZiel = SCAN_TITEL[ziel] ? ziel : "liste";
   $("#scanTitel").textContent = SCAN_TITEL[scanZiel];
-  $("#scanSheet").classList.add("on");
+  if(!$("#scanSheet").classList.contains("on")){ $("#scanSheet").classList.add("on"); ebeneAuf("scan"); }
   if(typeof Html5Qrcode === "undefined"){ $("#scanMsg").textContent = "Scanner konnte nicht geladen werden. Bitte den Namen eintippen."; return; }
   $("#scanMsg").textContent = "Halte den Barcode in den Rahmen …";
   const F = Html5QrcodeSupportedFormats;
@@ -936,9 +962,12 @@ async function startScan(ziel){
     $("#scanMsg").textContent = "Kein Kamerazugriff. Bitte die Kamera erlauben oder den Namen eintippen.";
   }
 }
-async function stopScan(){
+async function stopScan(vomZurueck){
+  const warOffen = $("#scanSheet").classList.contains("on");
+  $("#scanSheet").classList.remove("on");
+  if(warOffen && vomZurueck !== true) ebeneZu();
   try{ if(scanner && scanning) await scanner.stop(); }catch(e){}
-  scanning = false; $("#scanSheet").classList.remove("on");
+  scanning = false;
 }
 function katAusOFF(tags){
   // Oberbegriffe wie „plant-based-foods-and-beverages“ führen in die Irre und werden ignoriert
@@ -988,7 +1017,7 @@ async function onCode(code){
   }
 }
 $("#btnScan").onclick = () => startScan("liste");
-$("#btnScanClose").onclick = stopScan;
+$("#btnScanClose").onclick = () => stopScan();
 
 init();
 
@@ -999,13 +1028,13 @@ function zeigeBild(src){
   z.classList.remove("gross"); im.onerror = null; im.src = src;
   const g = grossBild(src);
   if(g !== src){ const pre = new Image(); pre.onload = () => { if(z.classList.contains("on")) im.src = g; }; pre.src = g; }
+  if(!z.classList.contains("on")) ebeneAuf("zoom");
   z.classList.add("on"); z.scrollTo(0, 0);
-  history.pushState({zoom: 1}, "");
 }
 function schliesseBild(zurueck){
   const z = $("#zoom"); if(!z.classList.contains("on")) return;
   z.classList.remove("on", "gross");
-  if(zurueck && history.state && history.state.zoom) history.back();
+  if(zurueck) ebeneZu();
 }
 document.addEventListener("click", e => {
   const im = e.target.closest(".tile img"); if(!im || !safeImg(im.getAttribute("src"))) return;
@@ -1016,5 +1045,4 @@ $("#zoom").addEventListener("click", e => {
   if(e.target.id === "zoomImg"){ $("#zoom").classList.toggle("gross"); return; }
   schliesseBild(true);
 });
-window.addEventListener("popstate", () => schliesseBild(false));
 document.addEventListener("keydown", e => { if(e.key === "Escape") schliesseBild(true); });
