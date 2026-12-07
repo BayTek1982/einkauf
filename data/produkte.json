@@ -1183,6 +1183,18 @@
         "storck",
         "toffifee 125 g"
       ]
+    },
+    {
+      "id": "schokowaffeln",
+      "name": "Schokowaffeln",
+      "emoji": "🧇",
+      "kategorie": "suess",
+      "woerter": [
+        "schokowaffeln",
+        "schoko-waffeln",
+        "schokowaffel",
+        "waffeln"
+      ]
     }
   ]
 }

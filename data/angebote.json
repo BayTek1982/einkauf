@@ -6462,6 +6462,36 @@
       "hinweis": "zzgl. 0,15 € Pfand; Preise können je Markt abweichen",
       "link": "https://www.edeka.de/maerkte/030392/angebote/",
       "quelle": "https://www.edeka.de/maerkte/035136/angebote/"
+    },
+    {
+      "produkt": "schokowaffeln",
+      "markt": "lidl",
+      "marke": "Sondey",
+      "artikel": "Schoko-Waffeln",
+      "preis": 2.29,
+      "statt": 2.59,
+      "grundpreis": "13,09 €/kg",
+      "von": "2026-12-06",
+      "bis": "2026-12-31",
+      "seite": 7,
+      "hinweis": "Preissenkung (Prospekt „Der Preisführer“)",
+      "link": "https://www.kaufda.de/Lidl/Sortiment/Schokowaffeln",
+      "quelle": "https://www.kaufda.de/Lidl/Sortiment/Schokowaffeln"
+    },
+    {
+      "produkt": "schokowaffeln",
+      "markt": "lidl",
+      "marke": "Sondey",
+      "artikel": "Schoko-Waffelröllchen",
+      "preis": 1.49,
+      "statt": 1.79,
+      "grundpreis": "11,92 €/kg",
+      "von": "2026-12-06",
+      "bis": "2026-12-31",
+      "seite": 7,
+      "hinweis": "Preissenkung (Prospekt „Der Preisführer“)",
+      "link": "https://www.kaufda.de/Lidl/Sortiment/Schokowaffeln",
+      "quelle": "https://www.kaufda.de/Lidl/Sortiment/Schokowaffeln"
     }
   ]
 }

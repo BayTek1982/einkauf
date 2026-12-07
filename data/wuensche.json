@@ -735,7 +735,9 @@
       "text": "Schokowaffeln",
       "marke": "",
       "code": "",
-      "status": "offen"
+      "status": "erledigt",
+      "produkt": "schokowaffeln",
+      "angebote": 2
     }
   ]
 }
