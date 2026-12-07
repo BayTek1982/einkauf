@@ -1186,14 +1186,16 @@
     },
     {
       "id": "schokowaffeln",
-      "name": "Schokowaffeln",
+      "name": "Gut & Günstig Gefüllte Frischei-Waffeln",
       "emoji": "🧇",
       "kategorie": "suess",
       "woerter": [
         "schokowaffeln",
         "schoko-waffeln",
-        "schokowaffel",
-        "waffeln"
+        "frischei-waffeln",
+        "frischeiwaffeln",
+        "gefüllte waffeln",
+        "frischei waffeln"
       ]
     }
   ]
