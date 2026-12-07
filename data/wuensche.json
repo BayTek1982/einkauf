@@ -1,5 +1,5 @@
 {
-  "letzte_id": "Rh9vMAArv7rc",
+  "letzte_id": "nJ1rJQAnNuHT",
   "wuensche": [
     {
       "id": "SbO53hXqaHYn",
@@ -728,6 +728,14 @@
       "status": "erledigt",
       "produkt": "toffifee",
       "angebote": 4
+    },
+    {
+      "id": "nJ1rJQAnNuHT",
+      "zeit": "2026-12-07T00:58:09+00:00",
+      "text": "Schokowaffeln",
+      "marke": "",
+      "code": "",
+      "status": "offen"
     }
   ]
 }
