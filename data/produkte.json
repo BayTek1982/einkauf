@@ -1197,6 +1197,21 @@
         "gefüllte waffeln",
         "frischei waffeln"
       ]
+    },
+    {
+      "id": "rohpolnische",
+      "name": "Gugel Rohpolnische",
+      "emoji": "🌭",
+      "kategorie": "fleisch",
+      "woerter": [
+        "rohpolnische",
+        "roh polnische",
+        "polnische",
+        "gugel"
+      ],
+      "codes": [
+        "4002302112678"
+      ]
     }
   ]
 }

@@ -745,7 +745,9 @@
       "text": "Rohpolnische",
       "marke": "Gugel",
       "code": "4002302112678",
-      "status": "offen"
+      "status": "erledigt",
+      "produkt": "rohpolnische",
+      "angebote": 0
     }
   ]
 }
