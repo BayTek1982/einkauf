@@ -9581,6 +9581,34 @@
       "hinweis": "ab Freitag (Wochenend-Angebot); Pure Joy ist veganes Dessert, kein Joghurt",
       "link": "https://www.dailydeal.de/kaufland-angebote/",
       "quelle": "https://www.dailydeal.de/kaufland-angebote/"
+    },
+    {
+      "produkt": "spezi",
+      "markt": "fleischmann",
+      "marke": "Sonnenland",
+      "artikel": "Cola Mix (auch Orange, Zitrone)",
+      "menge": "20 x 0,5 l",
+      "preis": 8.99,
+      "grundpreis": "0,90 €/l",
+      "von": "2026-12-07",
+      "bis": "2026-12-19",
+      "hinweis": "„Dauersparer“; zzgl. 3,10 € Pfand; nicht jede Filiale hat jeden Artikel",
+      "link": "https://getraenke-fleischmann.de/wp-content/uploads/2026/12/KW50-51_Einzelseiten.pdf",
+      "quelle": "https://getraenke-fleischmann.de/wp-content/uploads/2026/12/KW50-51_Einzelseiten.pdf"
+    },
+    {
+      "produkt": "spezi",
+      "markt": "fleischmann",
+      "marke": "Flötzinger",
+      "artikel": "Cola-Mix (auch Zero)",
+      "menge": "20 x 0,5 l",
+      "preis": 11.99,
+      "grundpreis": "1,20 €/l",
+      "von": "2026-12-07",
+      "bis": "2026-12-19",
+      "hinweis": "Sparpreis; zzgl. 3,10 € Pfand; nicht jede Filiale hat jeden Artikel",
+      "link": "https://getraenke-fleischmann.de/wp-content/uploads/2026/12/KW50-51_Einzelseiten.pdf",
+      "quelle": "https://getraenke-fleischmann.de/wp-content/uploads/2026/12/KW50-51_Einzelseiten.pdf"
     }
   ]
 }

@@ -60,6 +60,18 @@
       "name": "Rossmann",
       "farbe": "#c3002f",
       "prospekt": "https://www.rossmann.de/de/angebote/prospekte"
+    },
+    {
+      "id": "fleischmann",
+      "name": "Getränke Fleischmann",
+      "farbe": "#00843d",
+      "prospekt": "https://getraenke-fleischmann.de/"
+    },
+    {
+      "id": "orterer",
+      "name": "Orterer Getränkemarkt",
+      "farbe": "#f39200",
+      "prospekt": "https://www.prospektangebote.de/geschaefte/orterer-getrankemarkt/standorte/landshut"
     }
   ]
 }
