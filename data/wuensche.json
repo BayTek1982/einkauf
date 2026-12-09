@@ -1,5 +1,5 @@
 {
-  "letzte_id": "nJ1rJQAnNuHT",
+  "letzte_id": "1cY46hkKATUB",
   "wuensche": [
     {
       "id": "SbO53hXqaHYn",
@@ -738,6 +738,14 @@
       "status": "erledigt",
       "produkt": "schokowaffeln",
       "angebote": 0
+    },
+    {
+      "id": "1cY46hkKATUB",
+      "zeit": "2026-12-09T18:50:04+00:00",
+      "text": "Rohpolnische",
+      "marke": "Gugel",
+      "code": "4002302112678",
+      "status": "offen"
     }
   ]
 }
