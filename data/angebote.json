@@ -1,6 +1,6 @@
 {
-  "stand": "2026-12-07T20:20:00+01:00",
-  "naechste_suche": "2026-12-09",
+  "stand": "2026-12-09T19:20:00+01:00",
+  "naechste_suche": "2026-12-13",
   "angebote": [
     {
       "produkt": "nudeln",
@@ -9567,6 +9567,20 @@
       "link": "https://www.kaufda.de/Landshut/Angebote/Wurst",
       "quelle": "https://www.kaufda.de/Landshut/Angebote/Wurst",
       "hinweis": "Preise können je Markt abweichen; Prospekt REWE \"Dein Markt\" Landshut"
+    },
+    {
+      "produkt": "joghurt",
+      "markt": "kaufland",
+      "marke": "Zott",
+      "artikel": "Sahnejoghurt, versch. Sorten",
+      "menge": "140 g",
+      "preis": 0.39,
+      "statt": 0.99,
+      "von": "2026-12-11",
+      "bis": "2026-12-12",
+      "hinweis": "ab Freitag (Wochenend-Angebot); Pure Joy ist veganes Dessert, kein Joghurt",
+      "link": "https://www.dailydeal.de/kaufland-angebote/",
+      "quelle": "https://www.dailydeal.de/kaufland-angebote/"
     }
   ]
 }
