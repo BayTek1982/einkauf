@@ -1,5 +1,5 @@
 {
-  "letzte_id": "1cY46hkKATUB",
+  "letzte_id": "TI4blaX4jgFV",
   "wuensche": [
     {
       "id": "SbO53hXqaHYn",
@@ -748,6 +748,14 @@
       "status": "erledigt",
       "produkt": "rohpolnische",
       "angebote": 0
+    },
+    {
+      "id": "TI4blaX4jgFV",
+      "zeit": "2026-12-10T09:21:29+00:00",
+      "text": "Müsli Riegel Schokolade mit Süßingsmitteln",
+      "marke": "K-Classic",
+      "code": "4008713714074",
+      "status": "offen"
     }
   ]
 }
