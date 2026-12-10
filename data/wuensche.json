@@ -755,7 +755,9 @@
       "text": "Müsli Riegel Schokolade mit Süßingsmitteln",
       "marke": "K-Classic",
       "code": "4008713714074",
-      "status": "offen"
+      "status": "erledigt",
+      "produkt": "kclassicmuesliriegelschoko",
+      "angebote": 0
     }
   ]
 }

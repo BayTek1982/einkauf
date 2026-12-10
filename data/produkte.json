@@ -1212,6 +1212,21 @@
       "codes": [
         "4002302112678"
       ]
+    },
+    {
+      "id": "kclassicmuesliriegelschoko",
+      "name": "K-Classic Müsliriegel Schoko (mit Süßungsmitteln)",
+      "emoji": "🍫",
+      "kategorie": "suess",
+      "woerter": [
+        "müsli riegel schokolade mit süßingsmitteln",
+        "k-classic müsliriegel",
+        "müsliriegel schoko zuckerreduziert",
+        "müsliriegel ohne zucker"
+      ],
+      "codes": [
+        "4008713714074"
+      ]
     }
   ]
 }
