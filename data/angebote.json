@@ -9609,6 +9609,33 @@
       "hinweis": "Sparpreis; zzgl. 3,10 € Pfand; nicht jede Filiale hat jeden Artikel",
       "link": "https://getraenke-fleischmann.de/wp-content/uploads/2026/12/KW50-51_Einzelseiten.pdf",
       "quelle": "https://getraenke-fleischmann.de/wp-content/uploads/2026/12/KW50-51_Einzelseiten.pdf"
+    },
+    {
+      "produkt": "chocoleibnizzartherb",
+      "markt": "aldi",
+      "marke": "Leibniz",
+      "artikel": "Choco Butterkeks (versch. Sorten)",
+      "menge": "165 g",
+      "preis": 1.79,
+      "von": "2026-12-07",
+      "bis": "2026-12-13",
+      "seite": 30,
+      "link": "https://www.prospektangebote.de/anzeigen/angebote/aldi-sy-d-prospekt-3918181#page=30",
+      "quelle": "https://www.prospektangebote.de/geschaefte/aldi-sud/angebote/leibniz-choco-angebot-71734542/"
+    },
+    {
+      "produkt": "chocoleibnizzartherb",
+      "markt": "kaufland",
+      "marke": "Leibniz",
+      "artikel": "Choco Butterkeks mit Schokolade (versch. Sorten)",
+      "menge": "125 g",
+      "preis": 1.99,
+      "statt": 2.99,
+      "von": "2026-12-05",
+      "bis": "2026-12-12",
+      "seite": 37,
+      "link": "https://www.prospektangebote.de/anzeigen/angebote/kaufland-prospekt-3946136#page=37",
+      "quelle": "https://www.prospektangebote.de/geschaefte/kaufland/angebote/leibniz-choco-butterkeks-mit-schokolade-angebot-72213020/"
     }
   ]
 }

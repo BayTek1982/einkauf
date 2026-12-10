@@ -765,7 +765,9 @@
       "text": "Butterkeks mit edelherber Schokolade",
       "marke": "Bahlsen",
       "code": "4017100203718",
-      "status": "offen"
+      "status": "erledigt",
+      "produkt": "chocoleibnizzartherb",
+      "angebote": 2
     }
   ]
 }
