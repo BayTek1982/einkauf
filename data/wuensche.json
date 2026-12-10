@@ -1,5 +1,5 @@
 {
-  "letzte_id": "TI4blaX4jgFV",
+  "letzte_id": "Fa5Zmb2gOzek",
   "wuensche": [
     {
       "id": "SbO53hXqaHYn",
@@ -758,6 +758,14 @@
       "status": "erledigt",
       "produkt": "kclassicmuesliriegelschoko",
       "angebote": 0
+    },
+    {
+      "id": "Fa5Zmb2gOzek",
+      "zeit": "2026-12-10T10:15:17+00:00",
+      "text": "Butterkeks mit edelherber Schokolade",
+      "marke": "Bahlsen",
+      "code": "4017100203718",
+      "status": "offen"
     }
   ]
 }
