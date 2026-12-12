@@ -775,7 +775,9 @@
       "text": "Snickers",
       "marke": "Snickers",
       "code": "5000159560863",
-      "status": "offen"
+      "status": "erledigt",
+      "produkt": "snickers",
+      "angebote": 0
     }
   ]
 }

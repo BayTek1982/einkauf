@@ -1242,6 +1242,20 @@
       "codes": [
         "4017100203718"
       ]
+    },
+    {
+      "id": "snickers",
+      "name": "Snickers",
+      "emoji": "🍫",
+      "kategorie": "suess",
+      "woerter": [
+        "snickers",
+        "schokoriegel",
+        "mars"
+      ],
+      "codes": [
+        "5000159560863"
+      ]
     }
   ]
 }
