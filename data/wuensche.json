@@ -1,5 +1,5 @@
 {
-  "letzte_id": "1h2CkmFT8H5G",
+  "letzte_id": "4ANpFyHpTgf6",
   "wuensche": [
     {
       "id": "SbO53hXqaHYn",
@@ -798,6 +798,14 @@
       "status": "erledigt",
       "produkt": "kinderbueno",
       "angebote": 3
+    },
+    {
+      "id": "4ANpFyHpTgf6",
+      "zeit": "2026-12-12T15:15:02+00:00",
+      "text": "KitKat XXL Pack",
+      "marke": "Nestlé",
+      "code": "8445291739338",
+      "status": "offen"
     }
   ]
 }
