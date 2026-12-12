@@ -1,5 +1,5 @@
 {
-  "letzte_id": "Xb2BSiTbH2p1",
+  "letzte_id": "1h2CkmFT8H5G",
   "wuensche": [
     {
       "id": "SbO53hXqaHYn",
@@ -778,6 +778,22 @@
       "status": "erledigt",
       "produkt": "snickers",
       "angebote": 0
+    },
+    {
+      "id": "ulc2R032e5oR",
+      "zeit": "2026-12-12T12:05:19+00:00",
+      "text": "Twix",
+      "marke": "Mars",
+      "code": "5000159557658",
+      "status": "offen"
+    },
+    {
+      "id": "1h2CkmFT8H5G",
+      "zeit": "2026-12-12T12:05:33+00:00",
+      "text": "10 Kinder Bueno Riegel 10er-Pack Big Pack",
+      "marke": "Kinder",
+      "code": "8000500273449",
+      "status": "offen"
     }
   ]
 }
