@@ -805,7 +805,9 @@
       "text": "KitKat XXL Pack",
       "marke": "Nestlé",
       "code": "8445291739338",
-      "status": "offen"
+      "status": "erledigt",
+      "produkt": "kitkat",
+      "angebote": 3
     }
   ]
 }

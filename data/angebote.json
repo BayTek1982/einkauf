@@ -9679,6 +9679,48 @@
       "hinweis": "117–129 g",
       "link": "https://www.prospektangebote.de/anzeigen/angebote/lidl-prospekt-3932402#page=14",
       "quelle": "https://www.prospektangebote.de/geschaefte/lidl/angebote/kinder-bueno-angebot-71755360/"
+    },
+    {
+      "produkt": "kitkat",
+      "markt": "lidl",
+      "marke": "Nestlé",
+      "artikel": "KitKat XXL",
+      "menge": "332 g",
+      "preis": 3.79,
+      "von": "2026-12-07",
+      "bis": "2026-12-12",
+      "seite": 75,
+      "hinweis": "8er-Pack",
+      "link": "https://www.prospektangebote.de/anzeigen/angebote/lidl-prospekt-3932402#page=75",
+      "quelle": "https://www.prospektangebote.de/geschaefte/lidl/angebote/nestle-kitkat-xxl-angebot-71756078/"
+    },
+    {
+      "produkt": "kitkat",
+      "markt": "kaufland",
+      "marke": "Nestlé",
+      "artikel": "KitKat, Lion oder Smarties Minis",
+      "menge": "350 g",
+      "preis": 2.99,
+      "statt": 6.39,
+      "von": "2026-12-05",
+      "bis": "2026-12-12",
+      "seite": 52,
+      "hinweis": "21 Stück",
+      "link": "https://www.prospektangebote.de/anzeigen/angebote/kaufland-prospekt-3946136#page=52",
+      "quelle": "https://www.prospektangebote.de/geschaefte/kaufland/angebote/kitkat-lion-oder-smarties-minis-angebot-72213787/"
+    },
+    {
+      "produkt": "kitkat",
+      "markt": "norma",
+      "marke": "Nestlé",
+      "artikel": "Lion, Nuts oder KitKat",
+      "preis": 1.99,
+      "statt": 2.99,
+      "von": "2026-12-14",
+      "bis": "2026-12-20",
+      "seite": 2,
+      "link": "https://www.prospektangebote.de/anzeigen/angebote/norma-prospekt-3946164#page=2",
+      "quelle": "https://www.prospektangebote.de/geschaefte/norma/angebote/lion-nuts-kitkat-angebot-72215174/"
     }
   ]
 }

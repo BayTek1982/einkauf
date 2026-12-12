@@ -1285,6 +1285,21 @@
       "codes": [
         "8000500273449"
       ]
+    },
+    {
+      "id": "kitkat",
+      "name": "KitKat",
+      "emoji": "🍫",
+      "kategorie": "suess",
+      "woerter": [
+        "kitkat xxl pack",
+        "kitkat",
+        "kit kat",
+        "nestlé kitkat"
+      ],
+      "codes": [
+        "8445291739338"
+      ]
     }
   ]
 }
