@@ -1,5 +1,5 @@
 {
-  "letzte_id": "Fa5Zmb2gOzek",
+  "letzte_id": "Xb2BSiTbH2p1",
   "wuensche": [
     {
       "id": "SbO53hXqaHYn",
@@ -768,6 +768,14 @@
       "status": "erledigt",
       "produkt": "chocoleibnizzartherb",
       "angebote": 2
+    },
+    {
+      "id": "Xb2BSiTbH2p1",
+      "zeit": "2026-12-12T12:04:30+00:00",
+      "text": "Snickers",
+      "marke": "Snickers",
+      "code": "5000159560863",
+      "status": "offen"
     }
   ]
 }
