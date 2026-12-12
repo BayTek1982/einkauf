@@ -785,7 +785,9 @@
       "text": "Twix",
       "marke": "Mars",
       "code": "5000159557658",
-      "status": "offen"
+      "status": "erledigt",
+      "produkt": "twix",
+      "angebote": 0
     },
     {
       "id": "1h2CkmFT8H5G",
@@ -793,7 +795,9 @@
       "text": "10 Kinder Bueno Riegel 10er-Pack Big Pack",
       "marke": "Kinder",
       "code": "8000500273449",
-      "status": "offen"
+      "status": "erledigt",
+      "produkt": "kinderbueno",
+      "angebote": 3
     }
   ]
 }

@@ -1256,6 +1256,35 @@
       "codes": [
         "5000159560863"
       ]
+    },
+    {
+      "id": "twix",
+      "name": "Twix",
+      "emoji": "🍫",
+      "kategorie": "suess",
+      "woerter": [
+        "twix",
+        "schokoriegel",
+        "mars twix"
+      ],
+      "codes": [
+        "5000159557658"
+      ]
+    },
+    {
+      "id": "kinderbueno",
+      "name": "Kinder Bueno",
+      "emoji": "🍫",
+      "kategorie": "suess",
+      "woerter": [
+        "10 kinder bueno riegel 10er-pack big pack",
+        "kinder bueno",
+        "bueno",
+        "kinder"
+      ],
+      "codes": [
+        "8000500273449"
+      ]
     }
   ]
 }

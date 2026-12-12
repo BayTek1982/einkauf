@@ -9636,6 +9636,49 @@
       "seite": 37,
       "link": "https://www.prospektangebote.de/anzeigen/angebote/kaufland-prospekt-3946136#page=37",
       "quelle": "https://www.prospektangebote.de/geschaefte/kaufland/angebote/leibniz-choco-butterkeks-mit-schokolade-angebot-72213020/"
+    },
+    {
+      "produkt": "kinderbueno",
+      "markt": "aldi",
+      "marke": "Kinder",
+      "artikel": "Bueno",
+      "menge": "10 Riegel",
+      "preis": 2.99,
+      "von": "2026-12-14",
+      "bis": "2026-12-20",
+      "seite": 18,
+      "link": "https://www.prospektangebote.de/anzeigen/angebote/aldi-sy-d-prospekt-3930497#page=18",
+      "quelle": "https://www.prospektangebote.de/geschaefte/aldi-sud/angebote/kinder-bueno-angebot-72214533/"
+    },
+    {
+      "produkt": "kinderbueno",
+      "markt": "norma",
+      "marke": "Kinder",
+      "artikel": "Bueno",
+      "menge": "172 g",
+      "preis": 1.99,
+      "statt": 2.49,
+      "von": "2026-12-07",
+      "bis": "2026-12-13",
+      "seite": 10,
+      "hinweis": "6 Riegel",
+      "link": "https://www.prospektangebote.de/anzeigen/angebote/norma-prospekt-3931969#page=10",
+      "quelle": "https://www.prospektangebote.de/geschaefte/norma/angebote/kinder-bueno-angebot-71735886/"
+    },
+    {
+      "produkt": "kinderbueno",
+      "markt": "lidl",
+      "marke": "Kinder",
+      "artikel": "Bueno (versch. Sorten)",
+      "menge": "129 g",
+      "preis": 2.49,
+      "statt": 3.29,
+      "von": "2026-12-07",
+      "bis": "2026-12-12",
+      "seite": 14,
+      "hinweis": "117–129 g",
+      "link": "https://www.prospektangebote.de/anzeigen/angebote/lidl-prospekt-3932402#page=14",
+      "quelle": "https://www.prospektangebote.de/geschaefte/lidl/angebote/kinder-bueno-angebot-71755360/"
     }
   ]
 }
