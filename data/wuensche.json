@@ -1,5 +1,5 @@
 {
-  "letzte_id": "4ANpFyHpTgf6",
+  "letzte_id": "Z14TpouqMBcG",
   "wuensche": [
     {
       "id": "SbO53hXqaHYn",
@@ -808,6 +808,14 @@
       "status": "erledigt",
       "produkt": "kitkat",
       "angebote": 3
+    },
+    {
+      "id": "Z14TpouqMBcG",
+      "zeit": "2026-12-14T07:47:11+00:00",
+      "text": "Prodomo dallmayr",
+      "marke": "",
+      "code": "",
+      "status": "offen"
     }
   ]
 }
