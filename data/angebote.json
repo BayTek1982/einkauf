@@ -1,6 +1,6 @@
 {
-  "stand": "2026-12-13T19:30:00+01:00",
-  "naechste_suche": "2026-12-14",
+  "stand": "2026-12-14T19:30:00+01:00",
+  "naechste_suche": "2026-12-16",
   "angebote": [
     {
       "produkt": "nudeln",
@@ -12866,6 +12866,81 @@
       "hinweis": "Packungsgröße unklar (Quelle nennt 85-g-Schalen, Multipack); Sonderprospekt 14.–25.12.",
       "link": "https://www.prospektangebote.de/anzeigen/angebote/rossmann-prospekt-3958941",
       "quelle": "https://www.prospektangebote.de/geschaefte/rossmann/angebote/sheba-sauce-collection-angebot-72635339/"
+    },
+    {
+      "produkt": "datteltomaten",
+      "markt": "aldi",
+      "marke": "Natur Lieblinge",
+      "artikel": "Datteltomaten",
+      "menge": "500 g",
+      "preis": 1.39,
+      "statt": 1.65,
+      "von": "2026-12-14",
+      "bis": "2026-12-19",
+      "link": "https://www.aldi-sued.de/produkt/natur-lieblinge-datteltomaten-500-g-000000000000230372",
+      "quelle": "https://www.aldi-sued.de/angebote"
+    },
+    {
+      "produkt": "kartoffeln",
+      "markt": "aldi",
+      "marke": "Nur Nur Natur",
+      "artikel": "Bio-Speisekartoffeln, festkochend",
+      "menge": "1,5 kg",
+      "preis": 1.69,
+      "statt": 1.99,
+      "von": "2026-12-14",
+      "bis": "2026-12-19",
+      "link": "https://www.aldi-sued.de/produkt/nur-nur-natur-bio-speisekartoffeln-festkochend-1-5-kg-000000000000606061",
+      "quelle": "https://www.aldi-sued.de/angebote"
+    },
+    {
+      "produkt": "obst",
+      "markt": "aldi",
+      "marke": "Bio Naturland",
+      "artikel": "Bio-Mandarinen",
+      "menge": "750 g",
+      "preis": 2.39,
+      "von": "2026-12-14",
+      "bis": "2026-12-19",
+      "link": "https://www.aldi-sued.de/produkt/bio-naturland-bio-mandarinen-750-g-000000000000484273",
+      "quelle": "https://www.aldi-sued.de/angebote"
+    },
+    {
+      "produkt": "obst",
+      "markt": "aldi",
+      "marke": "Zespri",
+      "artikel": "Kiwi SunGold, je Stück",
+      "menge": "1 Stück",
+      "preis": 0.59,
+      "von": "2026-12-14",
+      "bis": "2026-12-19",
+      "link": "https://www.aldi-sued.de/produkt/no-brand-zespri-kiwi-sungold-stueck-000000000000230597",
+      "quelle": "https://www.aldi-sued.de/angebote"
+    },
+    {
+      "produkt": "lachsfilet",
+      "markt": "penny",
+      "marke": "Best Moments",
+      "artikel": "Lachsrückenfilet",
+      "menge": "125 g",
+      "preis": 3.99,
+      "von": "2026-12-14",
+      "bis": "2026-12-19",
+      "link": "https://www.penny.de/angebote/best-moments/best-moments-lachsrueckenfilet",
+      "quelle": "https://www.penny.de/angebote"
+    },
+    {
+      "produkt": "butter",
+      "markt": "norma",
+      "marke": "Kerrygold",
+      "artikel": "Original Irische Butter",
+      "menge": "250 g",
+      "preis": 1.39,
+      "grundpreis": "5,56 €/kg",
+      "von": "2026-12-14",
+      "bis": "2026-12-19",
+      "link": "https://prospektderwoche.de/prospekt/norma-prospekt-14-12-2026-20-12-2026",
+      "quelle": "https://prospekterst.com/norma-angebote/"
     }
   ]
 }
