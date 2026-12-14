@@ -815,7 +815,9 @@
       "text": "Prodomo dallmayr",
       "marke": "",
       "code": "",
-      "status": "offen"
+      "status": "erledigt",
+      "produkt": "kaffee",
+      "angebote": 0
     }
   ]
 }
