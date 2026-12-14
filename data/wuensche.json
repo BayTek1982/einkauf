@@ -37,7 +37,7 @@
       "code": "8000070020559",
       "status": "erledigt",
       "produkt": "kaffee",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "bFDaFcXIlGr9",
@@ -47,7 +47,7 @@
       "code": "4104720001425",
       "status": "erledigt",
       "produkt": "suesssenf",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "jBPLasE033FR",
@@ -57,7 +57,7 @@
       "code": "40056050",
       "status": "erledigt",
       "produkt": "senf",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "bZ8JTXxIEIpj",
@@ -67,7 +67,7 @@
       "code": "4063367633027",
       "status": "erledigt",
       "produkt": "tomatenmark",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "Vq9L9H8NOh2j",
@@ -77,7 +77,7 @@
       "code": "4003387001314",
       "status": "erledigt",
       "produkt": "essigessenz",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "5JxDVc8gNfJr",
@@ -87,7 +87,7 @@
       "code": "4316268680509",
       "status": "erledigt",
       "produkt": "ketchup",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "Z4jeAj6ZhmBL",
@@ -97,7 +97,7 @@
       "code": "87157277",
       "status": "erledigt",
       "produkt": "ketchup",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "7zXQE51El6d1",
@@ -127,7 +127,7 @@
       "code": "42489924",
       "status": "erledigt",
       "produkt": "isolight",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "imAety5s09xw",
@@ -137,7 +137,7 @@
       "code": "42151760",
       "status": "erledigt",
       "produkt": "apfelschorle",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "iV2WGaqLW0Ek",
@@ -157,7 +157,7 @@
       "code": "4316268646826",
       "status": "erledigt",
       "produkt": "huettenkaese",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "r2C3F7PQvKKm",
@@ -167,7 +167,7 @@
       "code": "4316268735704",
       "status": "erledigt",
       "produkt": "paprikalyoner",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "pFIbQzQH3o16",
@@ -177,7 +177,7 @@
       "code": "4316268736725",
       "status": "erledigt",
       "produkt": "gefluegelmortadella",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "yJH2VT610E2u",
@@ -187,7 +187,7 @@
       "code": "4056489928645",
       "status": "erledigt",
       "produkt": "gefluegelsalami",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "0QU7YTDw7U0i",
@@ -197,7 +197,7 @@
       "code": "4316268503204",
       "status": "erledigt",
       "produkt": "gefluegelwiener",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "vaiWgeq2RwMP",
@@ -227,7 +227,7 @@
       "code": "4011800844417",
       "status": "erledigt",
       "produkt": "himbeeraufstrich",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "B2BCbXMpF9Ue",
@@ -237,7 +237,7 @@
       "code": "4316268712811",
       "status": "erledigt",
       "produkt": "kokosjoghurt",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "wXnqv0D6t5Vd",
@@ -247,7 +247,7 @@
       "code": "4316268572392",
       "status": "erledigt",
       "produkt": "sandwichvollkorn",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "d6gJgVci7Ou1",
@@ -267,7 +267,7 @@
       "code": "4005009101020",
       "status": "erledigt",
       "produkt": "amaranthmuesli",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "Goo9GM5r5IZI",
@@ -277,7 +277,7 @@
       "code": "4000521033927",
       "status": "erledigt",
       "produkt": "tiramisuschnitte",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "mx3ZavgvjwQ7",
@@ -297,7 +297,7 @@
       "code": "4316268706216",
       "status": "erledigt",
       "produkt": "dinkelmuesli",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "sct4GhADV6iv",
@@ -307,7 +307,7 @@
       "code": "4316268611640",
       "status": "erledigt",
       "produkt": "hotdogbroetchen",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "seTxTBY3WeuE",
@@ -317,7 +317,7 @@
       "code": "4316268663052",
       "status": "erledigt",
       "produkt": "knusperdinos",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "c67TVnVMsWy2",
@@ -327,7 +327,7 @@
       "code": "4008391008731",
       "status": "erledigt",
       "produkt": "seitenbachermuesli",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "b21x7DAfonR1",
@@ -337,7 +337,7 @@
       "code": "4335619377059",
       "status": "erledigt",
       "produkt": "minihaehnchenschnitzel",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "oDShYsAJy7QC",
@@ -347,7 +347,7 @@
       "code": "3387390321067",
       "status": "erledigt",
       "produkt": "lioncerealien",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "lnyM5vXjARLg",
@@ -357,7 +357,7 @@
       "code": "4000540081886",
       "status": "erledigt",
       "produkt": "koellnmuesli",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "YpH9yzM5lrpG",
@@ -367,7 +367,7 @@
       "code": "4061458029988",
       "status": "erledigt",
       "produkt": "eiswaffelhoernchen",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "a3tDZmQo5SoB",
@@ -387,7 +387,7 @@
       "code": "4316268217026",
       "status": "erledigt",
       "produkt": "brennnesseltee",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "u5GbaZGo9X9Z",
@@ -397,7 +397,7 @@
       "code": "4001257218503",
       "status": "erledigt",
       "produkt": "schwarzertee",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "8RUQ1VnR6rlB",
@@ -407,7 +407,7 @@
       "code": "4001257159004",
       "status": "erledigt",
       "produkt": "brennnesseltee",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "dGV9LqJEY4b5",
@@ -417,7 +417,7 @@
       "code": "4316268620628",
       "status": "erledigt",
       "produkt": "kraeutertee",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "zVBKWxXYGd6q",
@@ -437,7 +437,7 @@
       "code": "4017881005006",
       "status": "erledigt",
       "produkt": "essigessenz",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "Z79TEeiQtnjl",
@@ -467,7 +467,7 @@
       "code": "4316268728829",
       "status": "erledigt",
       "produkt": "kaese",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "S6epWKiiKs8n",
@@ -477,7 +477,7 @@
       "code": "3155250346327",
       "status": "erledigt",
       "produkt": "presidentcarre",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "ZF6uMYtcODFk",
@@ -497,7 +497,7 @@
       "code": "7613033742484",
       "status": "erledigt",
       "produkt": "felixknabbermix",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "KKzIKe6YBspC",
@@ -507,7 +507,7 @@
       "code": "4008400401829",
       "status": "erledigt",
       "produkt": "nutella",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "bjvPlbuRMhVA",
@@ -567,7 +567,7 @@
       "code": "8719128118734",
       "status": "erledigt",
       "produkt": "sodastreamco2",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "7UrXPh6YPiZ3",
@@ -577,7 +577,7 @@
       "code": "42316954",
       "status": "erledigt",
       "produkt": "naturalisstill",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "cOpjCGN6gLI9",
@@ -597,7 +597,7 @@
       "code": "4034900008213",
       "status": "erledigt",
       "produkt": "megglestreichzart",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "pkgg0QxFMymt",
@@ -617,7 +617,7 @@
       "code": "4061458240673",
       "status": "erledigt",
       "produkt": "datteltomaten",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "Du6F4NQu5CzZ",
@@ -627,7 +627,7 @@
       "code": "4009300021971",
       "status": "erledigt",
       "produkt": "rooibostee",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "DKEmZu3IaQDI",
@@ -647,7 +647,7 @@
       "code": "4316268627894",
       "status": "erledigt",
       "produkt": "wildlachsfilet",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "pkr8i8l6Ch5v",
@@ -697,7 +697,7 @@
       "code": "",
       "status": "erledigt",
       "produkt": "kaki",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "qNYYpoNzkrDc",
@@ -717,7 +717,7 @@
       "code": "",
       "status": "erledigt",
       "produkt": "fleisch",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "Rh9vMAArv7rc",
@@ -737,7 +737,7 @@
       "code": "",
       "status": "erledigt",
       "produkt": "schokowaffeln",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "1cY46hkKATUB",
@@ -747,7 +747,7 @@
       "code": "4002302112678",
       "status": "erledigt",
       "produkt": "rohpolnische",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "TI4blaX4jgFV",
@@ -757,7 +757,7 @@
       "code": "4008713714074",
       "status": "erledigt",
       "produkt": "kclassicmuesliriegelschoko",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "Fa5Zmb2gOzek",
@@ -777,7 +777,7 @@
       "code": "5000159560863",
       "status": "erledigt",
       "produkt": "snickers",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "ulc2R032e5oR",
@@ -787,7 +787,7 @@
       "code": "5000159557658",
       "status": "erledigt",
       "produkt": "twix",
-      "angebote": 0
+      "angebote": 2
     },
     {
       "id": "1h2CkmFT8H5G",
@@ -817,7 +817,7 @@
       "code": "",
       "status": "erledigt",
       "produkt": "kaffee",
-      "angebote": 0
+      "angebote": 2
     }
   ]
 }
