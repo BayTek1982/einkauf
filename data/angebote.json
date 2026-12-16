@@ -1,6 +1,6 @@
 {
-  "stand": "2026-12-14T19:30:00+01:00",
-  "naechste_suche": "2026-12-16",
+  "stand": "2026-12-16T19:15:00+01:00",
+  "naechste_suche": "2026-12-20",
   "angebote": [
     {
       "produkt": "nudeln",
@@ -12941,6 +12941,45 @@
       "bis": "2026-12-19",
       "link": "https://prospektderwoche.de/prospekt/norma-prospekt-14-12-2026-20-12-2026",
       "quelle": "https://prospekterst.com/norma-angebote/"
+    },
+    {
+      "produkt": "kitkat",
+      "markt": "lidl",
+      "marke": "Nestlé",
+      "artikel": "Smarties, Lion oder KitKat XXL",
+      "menge": "302–378 g",
+      "preis": 3.99,
+      "von": "2026-12-17",
+      "bis": "2026-12-19",
+      "hinweis": "ab Donnerstag; nur laut sparbote.de gefunden (ohne Gewähr)",
+      "link": "https://www.sparbote.de/563017/supermarkt-und-discounterangebote-kw51-2026/",
+      "quelle": "https://www.sparbote.de/563017/supermarkt-und-discounterangebote-kw51-2026/"
+    },
+    {
+      "produkt": "reis",
+      "markt": "penny",
+      "marke": "Ben's Original",
+      "artikel": "Reis im Kochbeutel",
+      "menge": "4 x 125 g",
+      "preis": 1.79,
+      "von": "2026-12-17",
+      "bis": "2026-12-19",
+      "hinweis": "Angebot Do–Sa; nur laut sparbote.de gefunden (ohne Gewähr)",
+      "link": "https://www.sparbote.de/563017/supermarkt-und-discounterangebote-kw51-2026/",
+      "quelle": "https://www.sparbote.de/563017/supermarkt-und-discounterangebote-kw51-2026/"
+    },
+    {
+      "produkt": "naturalisstill",
+      "markt": "netto",
+      "marke": "Volvic",
+      "artikel": "Naturell (stilles Mineralwasser)",
+      "menge": "1,5 l",
+      "preis": 0.69,
+      "von": "2026-12-17",
+      "bis": "2026-12-19",
+      "hinweis": "ab Donnerstag; zzgl. Pfand; kein Naturalis; nur laut sparbote.de gefunden (ohne Gewähr)",
+      "link": "https://www.sparbote.de/563017/supermarkt-und-discounterangebote-kw51-2026/",
+      "quelle": "https://www.sparbote.de/563017/supermarkt-und-discounterangebote-kw51-2026/"
     }
   ]
 }
