@@ -63,3 +63,10 @@ Tab „🏠 Vorrat“: was zu Hause ist (`bestand`) und wie viel mindestens da s
 
 ### Aufklappbare Bereiche
 Bereiche in Liste und Vorrat lassen sich per Tipp auf die Überschrift auf- und zuklappen, dazu gibt es „Alle aufklappen / zuklappen“. Zugeklappt zeigt die Überschrift eine Vorschau (Liste: erste Einträge und Anzahl Angebote, Vorrat: 🔴/🟡/🔵-Zähler). Die Auswahl wird unter `einkauf.zu` gemerkt. Ohne Auswahl ist die Liste offen und der Vorrat zugeklappt. Bei einem Filter oder einer Suche im Vorrat sind alle Bereiche offen.
+
+## Technik (seit Version 19)
+- `thema.js` setzt das Farbschema (Auto, Hell, Dunkel, Mitternacht, Grau, Schwarz, Sepia) vor dem Zeichnen.
+- `sw.js` macht die App offline nutzbar: zuerst Netz, sonst die zuletzt geladene Fassung.
+- „Günstigstes“ wird nach Kilo-, Liter- oder Stückpreis bestimmt (`vergleich()` in app.js) – dafür `menge` oder `grundpreis` bei Angeboten möglichst immer angeben.
+- Dauerpreise (Hinweis beginnt mit „Dauerpreis“ oder Laufzeit über 35 Tage) zählen nicht als Angebot.
+- Bei jeder Änderung an app.js die Zahl in `app.js?v=…` in index.html erhöhen.

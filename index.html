@@ -10,23 +10,28 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Einkauf">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.openfoodfacts.org https://static.openfoodfacts.org; connect-src 'self' https://world.openfoodfacts.org https://ntfy.sh; media-src 'self' blob: mediastream:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.openfoodfacts.org https://static.openfoodfacts.org; connect-src 'self' https://world.openfoodfacts.org https://ntfy.sh; media-src 'self' blob: mediastream:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<script src="vendor/html5-qrcode.min.js"></script>
+<script src="thema.js"></script>
+<script src="vendor/html5-qrcode.min.js" defer></script>
 <style>
   :root{
     --bg:#f3f6f2; --card:#ffffff; --line:#e4e9e2; --text:#17241a; --muted:#6a786c;
     --acc:#16a34a; --acc2:#15803d; --acc-soft:#e6f6eb; --warn:#c2410c; --warn-soft:#fff1e3; --red:#dc2626;
     --shadow:0 1px 2px rgba(20,40,25,.06), 0 4px 14px rgba(20,40,25,.06);
-    --tile-dark:0;
+    --tile-dark:0; --btn:#15803d;
     --red-t:#b91c1c; --red-soft:#fee2e2; --yel:#a16207; --yel-soft:#fef3c7; --blue:#1d4ed8; --blue-soft:#dbeafe;
   }
-  @media (prefers-color-scheme: dark){
-    :root{ --bg:#0d1510; --card:#17211a; --line:#26352b; --text:#e6efe8; --muted:#93a597;
-      --acc:#22c55e; --acc2:#16a34a; --acc-soft:#16301f; --warn:#fb923c; --warn-soft:#3a2312;
-      --shadow:none; --tile-dark:1;
-      --red-t:#fca5a5; --red-soft:#3b1515; --yel:#fcd34d; --yel-soft:#3a2d0a; --blue:#93c5fd; --blue-soft:#172554; }
+  :root:is([data-thema=dunkel],[data-thema=mitternacht],[data-thema=grau],[data-thema=schwarz]){
+    --bg:#0d1510; --card:#17211a; --line:#26352b; --text:#e6efe8; --muted:#93a597;
+    --acc:#22c55e; --acc2:#4ade80; --acc-soft:#16301f; --warn:#fb923c; --warn-soft:#3a2312;
+    --shadow:none; --tile-dark:1;
+    --red-t:#fca5a5; --red-soft:#3b1515; --yel:#fcd34d; --yel-soft:#3a2d0a; --blue:#93c5fd; --blue-soft:#172554;
   }
+  :root[data-thema=mitternacht]{--bg:#0a1230; --card:#111b40; --line:#22305e; --text:#e3e9ff; --muted:#8f9cc8}
+  :root[data-thema=grau]{--bg:#1c1d20; --card:#26282c; --line:#36383d; --text:#e9e9ea; --muted:#a3a5ac}
+  :root[data-thema=schwarz]{--bg:#000; --card:#0f0f12; --line:#222228; --text:#f2f2f2; --muted:#8c8c94}
+  :root[data-thema=sepia]{--bg:#f5eedf; --card:#fbf6ea; --line:#ddd2bb; --text:#2b2418; --muted:#6f6450; --acc2:#166534; --acc-soft:#e2ecd2}
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0}
   body{background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:17px; line-height:1.4; padding-bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -49,7 +54,7 @@
   .add{display:flex; gap:8px}
   .add input{flex:1; min-width:0; font-size:1.05rem; padding:12px 14px; border-radius:13px; border:1.5px solid var(--line); background:var(--bg); color:var(--text); outline:none}
   .add input:focus{border-color:var(--acc); background:var(--card)}
-  .btn{border:0; border-radius:13px; padding:0 16px; min-height:48px; font-size:1rem; font-weight:700; cursor:pointer; background:var(--acc); color:#fff; font-family:inherit}
+  .btn{border:0; border-radius:13px; padding:0 16px; min-height:48px; font-size:1rem; font-weight:700; cursor:pointer; background:var(--btn); color:#fff; font-family:inherit}
   .btn:active{transform:scale(.97)}
   .btn.ghost{background:var(--card); color:var(--text); border:1.5px solid var(--line)}
   .btn.danger{background:none; color:var(--red); border:1.5px solid var(--line)}
@@ -69,7 +74,7 @@
   .list li{display:flex; align-items:center; gap:12px; padding:11px 12px; border-bottom:1px solid var(--line); cursor:pointer}
   .list li:last-child{border-bottom:0}
   .chk{flex:0 0 auto; width:30px; height:30px; border-radius:50%; border:2px solid #c9d3c8; display:grid; place-items:center; background:none; cursor:pointer; color:#fff; font-size:1rem; font-weight:900}
-  .done .chk{background:var(--acc); border-color:var(--acc)}
+  .done .chk{background:var(--btn); border-color:var(--acc)}
   .tile{flex:0 0 auto; width:48px; height:48px; border-radius:13px; display:grid; place-items:center; font-size:1.55rem; overflow:hidden}
   .tile img{width:100%; height:100%; object-fit:contain; background:#fff}
   .done .tile{opacity:.45; filter:grayscale(1)}
@@ -91,7 +96,7 @@
   /* Angebote */
   .chips{display:flex; gap:6px; margin:0 0 6px; overflow-x:auto; padding:10px; background:var(--card); border-radius:18px; border:1px solid var(--line); box-shadow:var(--shadow)}
   .chips button{flex:1 0 auto; border:0; background:none; color:var(--muted); border-radius:12px; padding:9px 14px; font-size:.95rem; font-weight:700; cursor:pointer; font-family:inherit}
-  .chips button.on{background:var(--acc); color:#fff}
+  .chips button.on{background:var(--btn); color:#fff}
   .card{background:var(--card); border:1px solid var(--line); border-radius:18px; padding:13px 14px; margin-bottom:10px; box-shadow:var(--shadow)}
   .card h3{margin:0 0 4px; font-size:1.08rem; display:flex; align-items:center; gap:10px}
   .card h3 .tile{width:40px; height:40px; font-size:1.3rem; border-radius:11px}
@@ -194,7 +199,7 @@
   .stepper .num{min-width:44px; text-align:center; font-size:1.35rem; font-weight:800}
   .units{display:flex; gap:6px; flex-wrap:wrap}
   .units button,.kats button{border:1.5px solid var(--line); background:var(--bg); color:var(--text); border-radius:999px; padding:7px 12px; font-size:.88rem; font-weight:650; cursor:pointer; font-family:inherit}
-  .units button.on,.kats button.on{background:var(--acc); border-color:var(--acc); color:#fff}
+  .units button.on,.kats button.on{background:var(--btn); border-color:var(--acc); color:#fff}
   .kats{display:flex; gap:6px; flex-wrap:wrap}
   .field{width:100%; font-size:1rem; padding:11px 13px; border-radius:13px; border:1.5px solid var(--line); background:var(--bg); color:var(--text); outline:none; font-family:inherit}
   .field:focus{border-color:var(--acc); background:var(--card)}
@@ -206,8 +211,15 @@
   .banner{background:var(--card); border:2px solid var(--acc); border-radius:18px; padding:12px 14px; margin-bottom:12px; box-shadow:var(--shadow)}
   .toast{position:fixed; left:50%; bottom:calc(92px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#17241a; color:#fff; padding:10px 16px; border-radius:12px; font-size:.92rem; z-index:30; opacity:0; transition:opacity .25s; pointer-events:none; max-width:90%; text-align:center}
   .toast.on{opacity:1}
-  .mk-set{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px}
-  .mk-set label{display:flex; align-items:center; gap:8px; padding:10px; border:1.5px solid var(--line); border-radius:12px; font-weight:650; cursor:pointer}
+  .mk-set{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:8px; margin-top:10px}
+  .themen{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+  .themen button{border:1.5px solid var(--line); background:var(--bg); color:var(--text); border-radius:999px; padding:9px 13px; font-size:.9rem; font-weight:650; cursor:pointer; font-family:inherit}
+  .themen button.on{background:var(--btn); border-color:var(--btn); color:#fff}
+  .tipp{display:block; font-size:.7rem; font-weight:800; color:var(--acc2); white-space:nowrap}
+  .zur-start{display:inline-block; color:#fff; text-decoration:none; font-size:.85rem; font-weight:700; margin-bottom:8px; padding:5px 11px; border-radius:999px; background:rgba(0,0,0,.18)}
+  .zur-start[hidden]{display:none}
+  .mk-set label{min-width:0; overflow-wrap:anywhere; display:flex; align-items:center; gap:8px; padding:10px; border:1.5px solid var(--line); border-radius:12px; font-weight:650; cursor:pointer}
+  .mk-set input,.mk-set .dot{flex:0 0 auto}
   .mk-set .dot{width:12px; height:12px; border-radius:50%}
   .mk-set input{width:20px; height:20px; accent-color:var(--acc); margin-left:auto}
   a{color:var(--acc2)}
@@ -255,6 +267,7 @@
 <body>
 <div class="hero">
   <div class="wrap">
+    <a class="zur-start" id="zurStart" href="https://start.kompassapps.de" hidden>← Kompass</a>
     <h1><span class="logo">🛒</span>Einkauf</h1>
     <div class="stand" id="stand">Angebote werden geladen …</div>
     <div class="stats" id="stats"></div>
@@ -328,15 +341,20 @@
       <div class="mk-set" id="mkSet"></div>
     </div>
     <div class="card">
+      <h3>🎨 Farben</h3>
+      <div class="themen" id="themen"></div>
+    </div>
+    <div class="card">
       <h3>💡 So funktioniert's</h3>
       <div class="note" style="font-size:.9rem">
         <p>• <b>Eintragen:</b> Tippe oder scanne einen Barcode. Tippst du auf einen Eintrag, kannst du Menge, Marke und eine Notiz ergänzen.</p>
-        <p>• <b>Angebote:</b> Grün heißt: jetzt im Angebot. Orange heißt: kommt bald. Preise können je Filiale leicht abweichen. Was genau gilt, steht im Prospekt.</p>
+        <p>• <b>Angebote:</b> Grün heißt: jetzt im Angebot. Orange heißt: kommt bald. Grau heißt: Dauerpreis oder andere Marke. „★ günstigstes“ vergleicht den Preis pro Kilo, Liter oder Stück. Preise können je Filiale leicht abweichen. Was genau gilt, steht im Prospekt.</p>
         <p>• <b>Im Laden:</b> Unter „Angebote“ auf „🏪 Nach Geschäft“ tippen und den Markt wählen – dann siehst du alles, was dort gerade im Angebot ist. Mit der 🔍 Lupe findest du einzelne Artikel.</p>
         <p>• <b>Vorrat:</b> Unter „🏠 Vorrat“ steht, was ihr zu Hause habt, und wie viel mindestens da sein soll. 🔴 fehlt · 🟡 knapp · 🟢 genug · 🔵 zu viel. „📥 Einräumen“ und „📤 Aufgebraucht“ zählen per Barcode hoch und runter. Fällt etwas unter die Mindestmenge, kommt es auf die Liste. „Erledigte löschen“ zählt Gekauftes zum Vorrat dazu.</p>
         <p>• <b>❗ Wichtig:</b> Tippe in der Liste auf ❗ – der Eintrag steht dann ganz oben. Im Vorrat bedeutet ❗: immer da haben. Das Produkt kommt schon auf die Liste, wenn das Letzte angebrochen ist.</p>
         <p>• <b>Vorrat per Foto:</b> Fotos von Regal und Kühlschrank an Claude schicken. Du bekommst einen Link, der den Vorrat auf einmal einträgt.</p>
         <p>• <b>Teilen:</b> „Liste schicken“ erzeugt einen Link. Wer ihn öffnet, übernimmt die Liste mit einem Tipp.</p>
+        <p>• <b>Ohne Empfang:</b> Die App öffnet sich auch im Laden ohne Netz, mit den zuletzt geladenen Angeboten.</p>
         <p>• Deine Liste und dein Vorrat bleiben nur auf deinem Handy gespeichert.</p>
       </div>
     </div>
@@ -381,6 +399,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

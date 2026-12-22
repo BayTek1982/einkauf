@@ -4,7 +4,15 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const load = (k, d) => { try{ const v = JSON.parse(localStorage.getItem("einkauf." + k)); return v ?? d; }catch(e){ return d; } };
-const save = (k, v) => { try{ localStorage.setItem("einkauf." + k, JSON.stringify(v)); }catch(e){} };
+const save = (k, v) => {
+  const s = JSON.stringify(v);
+  try{ localStorage.setItem("einkauf." + k, s); }
+  catch(e){
+    // Speicher voll: Zwischenspeicher der Angebote opfern, Liste und Vorrat gehen vor
+    try{ localStorage.removeItem("einkauf.cache"); localStorage.setItem("einkauf." + k, s); }
+    catch(e2){ if(typeof toast === "function") toast("⚠️ Konnte nicht gespeichert werden – Handy-Speicher voll?"); }
+  }
+};
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 const TAGE = ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."];
@@ -27,6 +35,29 @@ function grundpreis(o){
   if(e === "g" || e === "ml") w /= 1000;
   return euro(o.preis / w) + (e === "g" || e === "kg" ? "/kg" : "/l");
 }
+// Vergleichspreis als Zahl mit Bezugsgröße, z. B. {wert: 11.58, je: "kg"} – null, wenn nicht berechenbar
+function vergleich(o){
+  if(o._vg !== undefined) return o._vg;
+  const t = grundpreis(o).replace(/\s+/g, " ");
+  const je = x => { x = x.toLowerCase(); return /^(wl|waschl)/.test(x) ? "wl" : x.startsWith("roll") ? "rolle" : x.startsWith("st") ? "stück" : x.startsWith("beutel") ? "beutel" : x; };
+  let m = t.match(/(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*€?\s*(?:\/|je)\s*(?:1\s*)?(kg|l|wl|waschladung\w*|rolle\w*|stück|stk|beutel)(?![a-zäöü])/i), r = null;
+  if(m) r = {wert: Number(m[1].replace(",", ".")), je: je(m[2])};
+  else if((m = t.match(/^1\s*(kg|l)\s*=\s*(\d+(?:[.,]\d+)?)/i))) r = {wert: Number(m[2].replace(",", ".")), je: je(m[1])};
+  return (o._vg = r && r.wert > 0 ? r : null);
+}
+// Häufigste Bezugsgröße einer Gruppe von Angeboten (nur damit wird verglichen)
+function bezug(offs){
+  const z = {}; offs.forEach(o => { const v = vergleich(o); if(v) z[v.je] = (z[v.je] || 0) + 1; });
+  return Object.keys(z).sort((a, b) => z[b] - z[a])[0] || null;
+}
+// Günstigstes zuerst: nach Kilo-/Literpreis; Angebote ohne Vergleichspreis danach nach Preis
+function nachPreis(offs){
+  const je = bezug(offs); const w = o => { const v = vergleich(o); return v && v.je === je ? v.wert : null; };
+  return (a, b) => { const x = w(a), y = w(b); if(x !== null && y !== null) return x - y || a.preis - b.preis; if(x !== null) return -1; if(y !== null) return 1; return a.preis - b.preis; };
+}
+const guenstigstes = offs => offs.length ? offs.slice().sort(nachPreis(offs))[0] : null;
+// Dauerpreise sind keine Angebote: sie gelten monatelang und stehen immer hinten
+const istDauer = o => /^dauerpreis/i.test(o.hinweis || "") || /dauerpreis\)?$/i.test(o.hinweis || "") || (parseDay(o.bis) - parseDay(o.von)) / 86400000 > 35;
 const heute = () => isoDay(new Date());
 const tageBis = s => Math.round((parseDay(s) - parseDay(heute())) / 86400000);
 
@@ -63,7 +94,8 @@ async function init(){
     const [m, p, a] = await Promise.all([getJSON("data/maerkte.json"), getJSON("data/produkte.json"), getJSON("data/angebote.json")]);
     try{ const w = await getJSON("data/wuensche.json"); WUENSCHE = Array.isArray(w.wuensche) ? w.wuensche : []; }catch(e){}
     setData(m, p, a); META = {stand: a.stand, naechste: a.naechste_suche};
-    try{ localStorage.setItem("einkauf.cache", JSON.stringify({m, p, a})); }catch(e){}
+    // Nur laufende Angebote merken; den ganzen Verlauf hält der Offline-Speicher (sw.js) bereit
+    try{ localStorage.setItem("einkauf.cache", JSON.stringify({m, p, a: {...a, angebote: ANGEBOTE.filter(o => o.bis >= heute())}})); }catch(e){}
   }catch(e){
     const c = load("cache", null);
     if(c){ setData(c.m, c.p, c.a); META = {stand: c.a.stand, naechste: c.a.naechste_suche, offline: true}; }
@@ -163,10 +195,27 @@ function erkenne(text, code, katHinweis){
 }
 function relevante(pid){
   const h = heute();
-  return ANGEBOTE.filter(o => o.produkt === pid && o.bis >= h && meineMaerkte.includes(o.markt))
-    .sort((a,b) => (a.von <= h ? 0 : 1) - (b.von <= h ? 0 : 1) || a.preis - b.preis);
+  const offs = ANGEBOTE.filter(o => o.produkt === pid && o.bis >= h && meineMaerkte.includes(o.markt));
+  const rang = o => istDauer(o) ? 2 : o.von <= h ? 0 : 1, preis = nachPreis(offs);
+  return offs.sort((a,b) => rang(a) - rang(b) || preis(a, b));
+}
+const echte = pid => relevante(pid).filter(o => !istDauer(o));
+// Passt das Angebot zur gewünschten Marke? Ohne Marke – oder wenn das Produkt selbst die Marke ist – passt alles
+function markePasst(o, i){
+  const m = norm(i.marke); if(!m) return true;
+  const p = i.produkt ? produkt(i.produkt) : null;
+  if(p && ([p.name, ...(p.woerter || [])].some(w => norm(w).includes(m)) && norm(p.name).includes(m))) return true;
+  const t = norm(titel(o)); return t.includes(m) || (!!o.marke && m.includes(norm(o.marke)));
+}
+// Angebote für einen Eintrag: gewünschte Marke zuerst, danach andere Marken
+function relevanteFuer(i){
+  if(!i.produkt) return [];
+  const offs = relevante(i.produkt); if(!i.marke) return offs;
+  const r = o => istDauer(o) ? 2 : markePasst(o, i) ? 0 : 1;
+  return offs.map((o, n) => [o, n]).sort((a, b) => r(a[0]) - r(b[0]) || a[1] - b[1]).map(x => x[0]);
 }
 function wann(o){
+  if(istDauer(o)) return {txt:"Dauerpreis", soon:false};
   if(o.von > heute()) return {txt:`ab ${kurz(o.von)}`, soon:true};
   const n = tageBis(o.bis);
   if(n === 0) return {txt:"nur noch heute", soon:false};
@@ -196,12 +245,14 @@ function addItem(text, extra = {}){
 function itemRow(i){
   let deal = "";
   if(!i.done && i.produkt){
-    const o = relevante(i.produkt)[0];
-    if(o){ const w = wann(o); deal = `<span class="deal ${w.soon ? "soon" : ""}">🏷️ ${esc(euro(o.preis))} · ${esc(markt(o.markt).name)} · ${esc(w.txt)}</span>`; }
+    const o = relevanteFuer(i)[0];
+    if(o){ const w = wann(o); const andere = !markePasst(o, i);
+      deal = `<span class="deal ${istDauer(o) || andere ? "grau" : w.soon ? "soon" : ""}">${istDauer(o) ? "💶" : "🏷️"} ${esc(euro(o.preis))}${o.menge ? ` / ${esc(String(o.menge).slice(0, 18))}` : ""} · ${esc(markt(o.markt).name)} · ${esc(w.txt)}${andere ? ` · ${esc(o.marke ? String(o.marke).slice(0, 24) : "andere Marke")}` : ""}</span>`; }
   }
   if(!i.done && !i.produkt){
     const st = wunschStatus(i);
     if(st === "offen" || st === "gesendet") deal = `<span class="deal soon">🔎 Angebote werden gesucht …</span>`;
+    else if(st === "abgelehnt") deal = `<span class="deal grau">Keine Angebotssuche möglich – Namen genauer eintragen</span>`;
     else if(st === "erledigt") deal = `<span class="deal" style="background:var(--bg); color:var(--muted)">🔎 gerade kein Angebot – wird weiter beobachtet</span>`;
   }
   let vh = "";
@@ -262,7 +313,7 @@ function renderListe(){
       const items = offen.filter(i => !i.prio && itemKat(i) === k.id);
       if(!items.length) continue;
       const key = "l:" + k.id; listKeys.push(key);
-      const nDeal = items.filter(i => i.produkt && relevante(i.produkt).length).length;
+      const nDeal = items.filter(i => i.produkt && echte(i.produkt).length).length;
       html += bereich(key, false, `${esc(k.emoji)} ${esc(k.name)}`, items.length, vorschau(items) + (nDeal ? ` · 🏷️ ${nDeal}` : ""), "", items.map(itemRow).join(""));
     }
     const rest = offen.filter(i => !i.prio && !KATS.some(k => k.id === itemKat(i)));
@@ -295,9 +346,9 @@ $("#list").addEventListener("click", e => {
 
 function renderStats(){
   const offen = liste.filter(i => !i.done);
-  const mitDeal = offen.filter(i => i.produkt && relevante(i.produkt).length);
+  const mitDeal = offen.filter(i => i.produkt && echte(i.produkt).length);
   let spar = 0;
-  for(const i of mitDeal){ const o = relevante(i.produkt)[0]; if(o && typeof o.statt === "number" && o.statt > o.preis) spar += (o.statt - o.preis) * (i.einheit ? 1 : (Number(i.menge) || 1)); }
+  for(const i of mitDeal){ const o = relevanteFuer(i)[0]; if(o && markePasst(o, i) && typeof o.statt === "number" && o.statt > o.preis) spar += (o.statt - o.preis) * (i.einheit ? 1 : (Number(i.menge) || 1)); }
   const s = [`<span class="stat">🧺 <b>${offen.length}</b> auf der Liste</span>`];
   const nPrio = offen.filter(i => i.prio).length;
   if(nPrio) s.push(`<span class="stat">❗ <b>${nPrio}</b> wichtig</span>`);
@@ -314,8 +365,8 @@ function renderSugg(){
   const fehlt = q ? [] : vorrat.filter(v => vKaufen(v) && !liste.some(i => !i.done && vorratZu(i) === v)).sort((a, b) => (b.prio ? 1 : 0) - (a.prio ? 1 : 0)).slice(0, 8);
   let vorschl;
   if(q) vorschl = PRODUKTE.filter(p => !auf.has(p.id) && (p.name.toLowerCase().includes(q) || (p.woerter||[]).some(w => w.startsWith(q)))).slice(0, 8);
-  else vorschl = PRODUKTE.filter(p => !auf.has(p.id) && !genug.has(p.id) && !fehlt.some(v => v.produkt === p.id) && relevante(p.id).length).slice(0, 10);
-  $("#sugg").innerHTML = fehlt.map(v => `<button data-v="${esc(v.id)}" class="fehlt">${v.prio ? "❗" : "🔴"} ${esc(v.name)}${v.produkt && relevante(v.produkt).length ? " 🏷️" : ""}</button>`).join("") + vorschl.map(p => { const hot = relevante(p.id).length;
+  else vorschl = PRODUKTE.filter(p => !auf.has(p.id) && !genug.has(p.id) && !fehlt.some(v => v.produkt === p.id) && echte(p.id).length).slice(0, 10);
+  $("#sugg").innerHTML = fehlt.map(v => `<button data-v="${esc(v.id)}" class="fehlt">${v.prio ? "❗" : "🔴"} ${esc(v.name)}${v.produkt && echte(v.produkt).length ? " 🏷️" : ""}</button>`).join("") + vorschl.map(p => { const hot = echte(p.id).length;
     return `<button data-p="${esc(p.id)}" class="${hot ? "hot" : ""}">${esc(p.emoji || "")} ${esc(p.name)}${hot ? " 🏷️" : ""}</button>`; }).join("");
 }
 $("#sugg").addEventListener("click", e => {
@@ -371,7 +422,7 @@ function closeEdit(vomZurueck){
 }
 function renderEdit(){
   const it = liste.find(i => i.id === editId); if(!it){ $("#editSheet").classList.remove("on"); return; }
-  const offs = it.produkt ? relevante(it.produkt).slice(0, 3) : [];
+  const offs = relevanteFuer(it).slice(0, 3);
   const ik = itemKat(it);
   $("#editBox").innerHTML = `<div class="grab"></div>
     <div class="ed-top">${tile(it)}<input id="edName" value="${esc(it.text)}" maxlength="80" aria-label="Name"></div>
@@ -385,9 +436,9 @@ function renderEdit(){
     <textarea class="field" id="edNotiz" maxlength="200" placeholder="z. B. laktosefrei, für den Kuchen am Sonntag">${esc(it.notiz || "")}</textarea>
     <span class="lbl">Bereich im Laden</span>
     <div class="kats">${KATS.map(k => `<button data-k="${esc(k.id)}" class="${ik === k.id ? "on" : ""}">${esc(k.emoji)} ${esc(k.name)}</button>`).join("")}</div>
-    ${!it.produkt ? `<div class="banner" style="border-width:1px; margin-top:14px; font-size:.9rem">🔎 Für „${esc(it.text)}“ ist die Angebotssuche angefragt. Das Ergebnis kommt meist innerhalb von 1–3 Stunden, danach wird es jede Woche automatisch mitgesucht.
+    ${!it.produkt && wunschStatus(it) === "abgelehnt" ? `<div class="banner" style="border-width:1px; margin-top:14px; font-size:.9rem">Unter diesem Namen war keine Angebotssuche möglich. Trag oben einen genaueren Namen ein, z. B. „Haselnusscreme“ statt nur den Markt.</div>` : !it.produkt ? `<div class="banner" style="border-width:1px; margin-top:14px; font-size:.9rem">🔎 Für „${esc(it.text)}“ ist die Angebotssuche angefragt. Das Ergebnis kommt meist innerhalb von 1–3 Stunden, danach wird es jede Woche automatisch mitgesucht.
       <div style="margin-top:8px"><button class="btn ghost small" id="edWunsch">Nochmal anfragen</button></div></div>` : ""}
-    ${offs.length ? `<span class="lbl">🏷️ Angebote dafür</span><div class="ed-deals">${offs.map(offRow).join("")}</div>` : ""}
+    ${offs.length ? `<span class="lbl">🏷️ Angebote dafür</span><div class="ed-deals">${offs.map(o => offRow(o)).join("")}</div>` : ""}
     ${it.inhalt || it.code ? `<p class="note">${it.inhalt ? "Inhalt: " + esc(it.inhalt) : ""}${it.code ? ` · Barcode ${esc(it.code)}` : ""}</p>` : ""}
     <div class="ed-actions"><button class="btn danger" id="edDel">🗑️ Löschen</button><button class="btn" id="edOk">Fertig</button></div>`;
 }
@@ -433,13 +484,13 @@ async function shareList(){
   catch(e){ window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener"); }
 }
 function checkImport(){
-  const m = location.hash.match(/^#liste=([A-Za-z0-9_-]{1,12000})$/);
+  const m = location.hash.match(/^#liste=([A-Za-z0-9_-]{1,120000})$/);
   if(!m) return;
-  let roh = [];
+  let roh = null;
   try{ roh = JSON.parse(b64dec(m[1])); }catch(e){}
   history.replaceState(null, "", location.pathname);
-  if(!Array.isArray(roh)) return;
-  const items = roh.slice(0, 100).map(x => {
+  if(!Array.isArray(roh)){ toast("⚠️ Der Link ist unvollständig – bitte noch einmal schicken lassen"); return; }
+  const items = roh.slice(0, 300).map(x => {
     if(typeof x === "string") x = {t: x};
     if(!x || typeof x.t !== "string" || !x.t.trim()) return null;
     const menge = Number(x.m); const einheit = EINHEITEN.includes(x.e) ? x.e : "";
@@ -526,9 +577,9 @@ function vorratAendern(v, delta){
   renderAll(); toast(msg);
 }
 function vDeal(v, st){
-  const o = v.produkt ? relevante(v.produkt)[0] : null; if(!o) return "";
+  const o = relevanteFuer(v).find(x => !istDauer(x)); if(!o) return "";
   const w = wann(o); const t = `${euro(o.preis)} · ${markt(o.markt).name} · ${w.txt}`;
-  if(st === "fehlt" || st === "knapp") return `<span class="deal ${w.soon ? "soon" : ""}">🏷️ Jetzt kaufen: ${esc(t)}</span>`;
+  if(st === "fehlt" || st === "knapp") return `<span class="deal ${w.soon ? "soon" : ""}">🏷️ ${w.soon ? "Bald günstig" : "Jetzt kaufen"}: ${esc(t)}</span>`;
   return `<span class="deal grau">🏷️ Im Angebot (${esc(t)}), du hast aber genug</span>`;
 }
 function vRow(v){
@@ -636,7 +687,7 @@ function renderVorratEdit(){
     <input class="field" id="veMarke" value="${esc(v.marke || "")}" placeholder="z. B. Barilla" maxlength="60">
     <span class="lbl">Bereich</span>
     <div class="kats">${KATS.map(k => `<button data-k="${esc(k.id)}" class="${vKat(v) === k.id ? "on" : ""}">${esc(k.emoji)} ${esc(k.name)}</button>`).join("")}</div>
-    ${offs.length ? `<span class="lbl">🏷️ Angebote dafür</span><div class="ed-deals">${offs.map(offRow).join("")}</div>` : ""}
+    ${offs.length ? `<span class="lbl">🏷️ Angebote dafür</span><div class="ed-deals">${offs.map(o => offRow(o)).join("")}</div>` : ""}
     ${v.code ? `<p class="note">Barcode ${esc(v.code)}</p>` : ""}
     <div class="ed-actions"><button class="btn danger" id="veDel">🗑️</button><button class="btn ghost" id="veListe">🛒 Auf die Liste</button><button class="btn" id="veOk">Fertig</button></div>`;
 }
@@ -700,12 +751,12 @@ function vorratSchicken(){
   teilen("Vorrat", text, "Vorrat kopiert – jetzt z. B. in WhatsApp einfügen");
 }
 function checkVorratImport(){
-  const m = location.hash.match(/^#vorrat=([A-Za-z0-9_-]{1,30000})$/);
+  const m = location.hash.match(/^#vorrat=([A-Za-z0-9_-]{1,120000})$/);
   if(!m) return false;
-  let roh = [];
+  let roh = null;
   try{ roh = JSON.parse(b64dec(m[1])); }catch(e){}
   history.replaceState(null, "", location.pathname);
-  if(!Array.isArray(roh)) return true;
+  if(!Array.isArray(roh)){ toast("⚠️ Der Link ist unvollständig – bitte noch einmal schicken lassen"); return true; }
   const zahlOk = (x, max) => { const n = Number(x); return isFinite(n) && n >= 0 && n <= max ? r1(n) : null; };
   const items = roh.slice(0, 300).map(x => {
     if(!x || typeof x.t !== "string" || !x.t.trim()) return null;
@@ -763,11 +814,11 @@ function offRow(o, best){
     <div class="off-main">${o.marke ? `<span class="brand">${esc(o.marke)}</span> ` : ""}${esc(o.artikel)}${o.menge ? ` <span class="note">· ${esc(o.menge)}</span>` : ""}
       ${prospektLink(o, m)}
       <div class="when ${w.soon ? "soon" : ""}">${esc(w.txt)}${o.hinweis ? " · " + esc(o.hinweis) : ""}${q ? ` · <a href="${esc(q)}" target="_blank" rel="noopener">Quelle</a>` : ""}</div></div>
-    ${preisHtml(o)}</div>`;
+    ${preisHtml(o, best)}</div>`;
 }
-function preisHtml(o){
+function preisHtml(o, best){
   const pct = typeof o.statt === "number" && o.statt > o.preis ? Math.round((1 - o.preis / o.statt) * 100) : 0;
-  return `<div class="price">${pct >= 5 ? `<span class="pct">−${pct} %</span><br>` : ""}${esc(euro(o.preis))}${o.statt ? `<s>${esc(euro(o.statt))}</s>` : ""}${grundpreis(o) ? `<span class="gp">${esc(grundpreis(o))}</span>` : ""}</div>`;
+  return `<div class="price">${pct >= 5 ? `<span class="pct">−${pct} %</span><br>` : ""}${esc(euro(o.preis))}${o.statt ? `<s>${esc(euro(o.statt))}</s>` : ""}${grundpreis(o) ? `<span class="gp">${esc(grundpreis(o))}</span>` : ""}${best ? `<span class="tipp">★ günstigstes</span>` : ""}</div>`;
 }
 function renderAngebote(){
   document.querySelectorAll("#offFilter button").forEach(b => b.classList.toggle("on", b.dataset.f === offFilter));
@@ -777,22 +828,24 @@ function renderAngebote(){
   if(offFilter === "liste") prods = prods.filter(p => aufListe.has(p.id));
   const q = norm(sucheA);
   const h = heute();
-  const n0 = PRODUKTE.filter(p => aufListe.has(p.id) && relevante(p.id).length).length;
+  const n0 = PRODUKTE.filter(p => aufListe.has(p.id) && echte(p.id).length).length;
   if(n0) $("#dealBadge").dataset.n = n0; else delete $("#dealBadge").dataset.n;
   $("#prospTitel").style.display = $("#prospekte").style.display = offSort === "markt" ? "none" : "";
   if(offSort === "markt"){ renderNachMarkt(prods, aufListe, q); return; }
   $("#mkPick").innerHTML = "";
   if(q) prods = prods.filter(p => prodPasst(p, q) || relevante(p.id).some(o => offPasst(o, q)));
-  const jetzt = prods.filter(p => relevante(p.id).some(o => o.von <= h));
-  const bald = prods.filter(p => !jetzt.includes(p));
+  const jetzt = prods.filter(p => echte(p.id).some(o => o.von <= h));
+  const bald = prods.filter(p => !jetzt.includes(p) && echte(p.id).length);
+  const dauer = prods.filter(p => !echte(p.id).length);
   const card = p => {
-    const offs = relevante(p.id); const min = Math.min(...offs.map(o => o.preis));
+    const offs = relevante(p.id); const best = guenstigstes(offs);
     return `<div class="card"><h3>${prodTile(p)}${esc(p.name)}<span class="badges">${aufListe.has(p.id) ? '<span class="onlist">AUF DER LISTE</span>' : ""}${vorratBadge(p.id)}</span></h3>
-      ${offs.map(o => offRow(o, o.preis === min && offs.length > 1)).join("")}</div>`;
+      ${offs.map(o => offRow(o, o === best && offs.length > 1)).join("")}</div>`;
   };
   let html = "";
   if(jetzt.length) html += `<div class="sec-title">🟢 Jetzt im Angebot</div>` + jetzt.map(card).join("");
   if(bald.length) html += `<div class="sec-title">🟠 Demnächst</div>` + bald.map(card).join("");
+  if(dauer.length) html += `<div class="sec-title">💶 Dauerhaft günstig</div>` + dauer.map(card).join("");
   if(!html && q) html = `<div class="card empty"><div class="big">🔍</div>Nichts gefunden für „${esc(sucheA)}“.${offFilter === "liste" ? `<br><br><button class="btn ghost small" id="showAll">In allen Angeboten suchen</button>` : ""}</div>`;
   if(!html){
     html = offFilter === "liste"
@@ -814,11 +867,11 @@ function renderNachMarkt(prods, aufListe, q){
   offs.forEach(x => (proMarkt[x.o.markt] = proMarkt[x.o.markt] || []).push(x));
   const maerkte = MAERKTE.filter(m => proMarkt[m.id]);
   if(offMarkt !== "alle" && !MAERKTE.some(m => m.id === offMarkt)) offMarkt = "alle";
-  $("#mkPick").innerHTML = `<button data-m="alle" class="${offMarkt === "alle" ? "on" : ""}" style="${offMarkt === "alle" ? "background:var(--acc)" : ""}">🏪 Alle <span class="n">${offs.length}</span></button>` +
+  $("#mkPick").innerHTML = `<button data-m="alle" class="${offMarkt === "alle" ? "on" : ""}" style="${offMarkt === "alle" ? "background:var(--btn)" : ""}">🏪 Alle <span class="n">${offs.length}</span></button>` +
     MAERKTE.filter(m => meineMaerkte.includes(m.id)).map(m => { const on = offMarkt === m.id; const n = (proMarkt[m.id] || []).length;
       return `<button data-m="${esc(m.id)}" class="${on ? "on" : ""}" style="${on ? `background:${safeColor(m.farbe)}` : ""}"><span class="dot" style="background:${on ? "#fff" : safeColor(m.farbe)}"></span>${esc(m.name)} <span class="n">${n}</span></button>`; }).join("");
   const katPos = id => { const i = KATS.findIndex(k => k.id === id); return i < 0 ? 99 : i; };
-  const sortiere = a => a.sort((x, y) => katPos(x.p.kategorie) - katPos(y.p.kategorie) || x.p.name.localeCompare(y.p.name, "de") || x.o.preis - y.o.preis);
+  const sortiere = a => a.sort((x, y) => katPos(x.p.kategorie) - katPos(y.p.kategorie) || x.p.name.localeCompare(y.p.name, "de") || nachPreis([x.o, y.o])(x.o, y.o));
   const zeile = ({o, p}) => { const w = wann(o); const m = markt(o.markt);
     return `<div class="off">${prodTile(p)}<div class="off-main"><b>${esc(p.name)}</b>${aufListe.has(p.id) ? ' <span class="qty">auf der Liste</span>' : ""}<br>${o.marke ? `<span class="brand">${esc(o.marke)}</span> ` : ""}${esc(o.artikel)}${o.menge ? ` <span class="note">· ${esc(o.menge)}</span>` : ""}
       ${prospektLink(o, m)}<div class="when ${w.soon ? "soon" : ""}">${esc(w.txt)}${o.hinweis ? " · " + esc(o.hinweis) : ""}</div></div>${preisHtml(o)}</div>`; };
@@ -860,13 +913,13 @@ $("#offFilter").addEventListener("click", e => {
 
 /* ---------- Verlauf ---------- */
 function rhythmus(pid){
-  const alle = ANGEBOTE.filter(o => o.produkt === pid && meineMaerkte.includes(o.markt));
+  const alle = ANGEBOTE.filter(o => o.produkt === pid && meineMaerkte.includes(o.markt) && !istDauer(o));
   const wochen = [...new Set(alle.map(o => { const d = parseDay(o.von); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoDay(d); }))].sort();
   if(wochen.length < 3) return null;
   const abst = []; for(let i = 1; i < wochen.length; i++) abst.push((parseDay(wochen[i]) - parseDay(wochen[i-1])) / 86400000);
   abst.sort((a,b) => a-b);
   const w = Math.max(1, Math.round(abst[Math.floor(abst.length / 2)] / 7));
-  const naechste = parseDay(wochen[wochen.length - 1]); naechste.setDate(naechste.getDate() + w * 7);
+  const naechste = parseDay(wochen[wochen.length - 1]); do naechste.setDate(naechste.getDate() + w * 7); while(isoDay(naechste) < heute());
   return {wochen: w, naechste: isoDay(naechste)};
 }
 function renderProdukte(){
@@ -876,8 +929,8 @@ function renderProdukte(){
   if(!liste0.length){ $("#products").innerHTML = `<div class="card empty"><div class="big">🔍</div>Kein Produkt gefunden für „${esc(sucheV)}“.<br><span class="note">Trag es einfach auf deiner Liste ein – dann wird es ab jetzt mitgesucht.</span></div>`; return; }
   $("#products").innerHTML = liste0.map(p => {
     const hist = ANGEBOTE.filter(o => o.produkt === p.id && meineMaerkte.includes(o.markt)).sort((a,b) => b.von.localeCompare(a.von));
-    const akt = relevante(p.id)[0];
-    const letzt = hist.find(o => o.bis < h);
+    const akt = echte(p.id)[0];
+    const letzt = hist.find(o => o.bis < h && !istDauer(o));
     let sub, hot = false;
     if(akt){ const w = wann(akt); sub = `🏷️ ${euro(akt.preis)} bei ${markt(akt.markt).name} · ${w.txt}`; hot = true; }
     else if(letzt) sub = `Zuletzt im Angebot: ${datum(letzt.von)}`;
@@ -885,13 +938,13 @@ function renderProdukte(){
     let det = "";
     if(openProd === p.id){
       const r = rhythmus(p.id);
-      const tief = hist.length ? hist.reduce((a,b) => a.preis <= b.preis ? a : b) : null;
+      const tief = guenstigstes(hist);
       const jetztLabel = akt && akt.von <= h ? "Jetzt im Angebot" : "Nächstes Angebot";
       det = `<div class="detail"><div class="facts">
         <div class="fact"><span class="k">Letztes Angebot</span><span class="v">${letzt ? `${esc(datum(letzt.von))}<br>${esc(markt(letzt.markt).name)} · ${esc(euro(letzt.preis))}` : "–"}</span></div>
         <div class="fact"><span class="k">${jetztLabel}</span><span class="v">${akt ? `${esc(wann(akt).txt)}<br>${esc(markt(akt.markt).name)} · ${esc(euro(akt.preis))}` : r ? `etwa ab ${esc(kurz(r.naechste))}<br><span class="note">geschätzt</span>` : "noch unbekannt"}</span></div>
         <div class="fact"><span class="k">Rhythmus</span><span class="v">${r ? `etwa alle ${r.wochen} Woche${r.wochen > 1 ? "n" : ""}` : `<span class="note">noch zu wenig Daten</span>`}</span></div>
-        <div class="fact"><span class="k">Bester Preis</span><span class="v">${tief ? `${esc(euro(tief.preis))}<br><span class="note">${esc(titel(tief))}</span>` : "–"}</span></div>
+        <div class="fact"><span class="k">Bester Preis bisher</span><span class="v">${tief ? `${esc(euro(tief.preis))}${grundpreis(tief) ? ` <span class="note">(${esc(grundpreis(tief))})</span>` : ""}<br><span class="note">${esc(titel(tief))} · ${esc(markt(tief.markt).name)}</span>` : "–"}</span></div>
       </div>
       ${hist.length ? `<table>${hist.slice(0, 25).map(o => `<tr><td>${esc(datum(o.von))}</td><td>${esc(markt(o.markt).name)}<br><span class="note">${esc(titel(o))}${o.menge ? " · " + esc(o.menge) : ""}</span></td><td class="r">${esc(euro(o.preis))}${grundpreis(o) ? `<br><span class="note">${esc(grundpreis(o))}</span>` : ""}</td></tr>`).join("")}</table>` : ""}
       </div>`;
@@ -1008,6 +1061,11 @@ async function onCode(code){
     const it = addItem(name, extra);
     toast("✓ " + (marke ? marke + " " : "") + name.slice(0, 40));
     if(it) setTimeout(() => openEdit(it.id), 350);
+  } else if(PRODUKTE.some(p => Array.isArray(p.codes) && p.codes.includes(code))){
+    // Barcode ist aus früheren Scans bekannt, auch wenn die Datenbank nicht erreichbar ist
+    const p = PRODUKTE.find(p => Array.isArray(p.codes) && p.codes.includes(code));
+    if(scanZiel !== "liste"){ vorratScan(scanZiel, {code, name: p.name, marke: "", kat: p.kategorie, bild: ""}); return; }
+    addItem(p.name, {code, produkt: p.id}); toast("✓ " + p.name);
   } else if(scanZiel !== "liste"){
     show("vorrat"); $("#vNeu").focus();
     toast(scanZiel === "verbraucht" ? "Produkt nicht gefunden – bitte im Vorrat mit „−“ abziehen" : "Produkt nicht in der Datenbank – bitte Namen eintippen");
@@ -1034,9 +1092,39 @@ function aufUpdatePruefen(){
   }).catch(() => {});
 }
 
+/* ---------- Farbschema ---------- */
+const THEMEN = [["auto","◐ Auto"],["hell","☀ Hell"],["dunkel","☾ Dunkel"],["mitternacht","✦ Mitternacht"],["grau","▣ Grau"],["schwarz","● Schwarz"],["sepia","❖ Sepia"]];
+function renderThema(){ const t = THEMA.lies(); $("#themen").innerHTML = THEMEN.map(([k, n]) => `<button data-t="${k}" class="${t === k ? "on" : ""}" aria-pressed="${t === k}">${n}</button>`).join(""); }
+$("#themen").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if(!b) return; save("thema", b.dataset.t); THEMA.setze(b.dataset.t); renderThema(); });
+renderThema();
+
+/* ---------- Zurück zur Kompass-Startseite: nur wenn von dort geöffnet ---------- */
+try{
+  if(new URLSearchParams(location.search).get("from") === "start" || document.referrer.includes("start.kompassapps.de")) sessionStorage.setItem("einkauf.vonStart", "1");
+  if(sessionStorage.getItem("einkauf.vonStart")) $("#zurStart").hidden = false;
+}catch(e){}
+
+/* ---------- App ist zweimal offen (Browser und Startbildschirm): Stand übernehmen statt überschreiben ---------- */
+window.addEventListener("storage", e => {
+  if(e.key === "einkauf.liste"){ const l = load("liste", []); if(Array.isArray(l)) liste = l; }
+  else if(e.key === "einkauf.vorrat"){ const l = load("vorrat", []); if(Array.isArray(l)) vorrat = l; }
+  else if(e.key === "einkauf.thema"){ THEMA.setze(THEMA.lies()); renderThema(); return; }
+  else return;
+  if(!editId && !vorratEditId) renderAll();
+});
+
+// Produktfoto nicht ladbar (z. B. ohne Empfang): Symbol statt kaputtem Bild
+document.addEventListener("error", e => { const im = e.target; if(im && im.matches && im.matches(".tile img")) im.replaceWith("🛍️"); }, true);
+
 init();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 setTimeout(aufUpdatePruefen, 800);
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") aufUpdatePruefen(); });
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState !== "visible") return;
+  // Änderungen aus einem anderen offenen Fenster übernehmen, solange nichts bearbeitet wird
+  if(!editId && !vorratEditId){ const l = load("liste", null), v = load("vorrat", null); if(Array.isArray(l)) liste = l; if(Array.isArray(v)) vorrat = v; renderAll(); }
+  aufUpdatePruefen();
+});
 
 // Produktbild groß anzeigen (Tippen auf das Bild)
 const grossBild = u => u.replace(/\.(100|200|400)\.jpg$/, ".full.jpg");
