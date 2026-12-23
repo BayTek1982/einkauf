@@ -14,6 +14,31 @@ url = f"https://ntfy.sh/{KANAL}/json?poll=1&since={since}"
 with urllib.request.urlopen(url, timeout=30) as r:
     zeilen = r.read().decode("utf-8").splitlines()
 
+# Preisalarme: nur bekannte Produkte, eine Zahl als Preis, höchstens 60 Stück
+try:
+    alarme = json.load(open("data/alarme.json", encoding="utf-8"))
+except Exception:
+    alarme = {"alarme": []}
+PRODUKTE = {p["id"] for p in json.load(open("data/produkte.json", encoding="utf-8"))["produkte"]}
+
+
+def alarm(w, zeit):
+    pid = w.get("alarm")
+    if not isinstance(pid, str) or pid not in PRODUKTE:
+        return
+    try:
+        preis = round(float(w.get("p", 0)), 2)
+    except (TypeError, ValueError):
+        return
+    if not 0 <= preis < 1000:
+        return
+    je = w.get("j") if w.get("j") in ("kg", "l", "wl", "rolle", "stück", "beutel") else ""
+    rest = [a for a in alarme["alarme"] if a["produkt"] != pid]
+    if preis > 0:
+        rest.append({"produkt": pid, "preis": preis, "je": je, "seit": zeit[:10], "gemeldet": []})
+    alarme["alarme"] = rest[-60:]
+
+
 offen = {(w.get("text", "").lower(), w.get("code", "")) for w in daten["wuensche"]}
 neu = 0
 for z in zeilen:
@@ -27,6 +52,11 @@ for z in zeilen:
     try:
         w = json.loads(m.get("message", ""))
     except Exception:
+        continue
+    if not isinstance(w, dict):
+        continue
+    if "alarm" in w:
+        alarm(w, datetime.datetime.fromtimestamp(m.get("time", 0), datetime.timezone.utc).isoformat())
         continue
     text = str(w.get("t", "")).strip()[:80]
     marke = str(w.get("b", "")).strip()[:60]
@@ -46,5 +76,8 @@ for z in zeilen:
 daten["wuensche"] = daten["wuensche"][-300:]
 with open(DATEI, "w", encoding="utf-8") as f:
     json.dump(daten, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+with open("data/alarme.json", "w", encoding="utf-8") as f:
+    json.dump(alarme, f, ensure_ascii=False, indent=2)
     f.write("\n")
 print(f"{neu} neue Wünsche")

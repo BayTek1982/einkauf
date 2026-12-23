@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const load = (k, d) => { try{ const v = JSON.parse(localStorage.getItem("einkauf." + k)); return v ?? d; }catch(e){ return d; } };
-const save = (k, v) => {
+const saveRoh = (k, v) => {
   const s = JSON.stringify(v);
   try{ localStorage.setItem("einkauf." + k, s); }
   catch(e){
@@ -13,6 +13,8 @@ const save = (k, v) => {
     catch(e2){ if(typeof toast === "function") toast("⚠️ Konnte nicht gespeichert werden – Handy-Speicher voll?"); }
   }
 };
+// Änderungen an der Liste gehen zusätzlich an die Familienliste
+const save = (k, v) => { saveRoh(k, v); if(k === "liste") setTimeout(fVergleiche, 0); };
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 const TAGE = ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."];
@@ -106,7 +108,7 @@ async function init(){
   save("liste", liste);
   vorrat.forEach(v => { if(!v.produktFest) v.produkt = erkenne(v.name + " " + (v.marke || ""), v.code, null) || v.produkt || null; });
   save("vorrat", vorrat);
-  renderStand(); renderAll(); if(!checkVorratImport()) checkImport(); nachladen(); offeneWuenscheNachsenden();
+  renderStand(); renderAll(); if(!checkFamilie() && !checkVorratImport()) checkImport(); fVerbinden(); fSenden(); nachladen(); offeneWuenscheNachsenden();
 }
 // Gescannte Einträge ohne Foto (z. B. aus der ersten Version) nachträglich ergänzen
 async function nachladen(){
@@ -201,7 +203,13 @@ function relevante(pid){
 }
 const echte = pid => relevante(pid).filter(o => !istDauer(o));
 // Passt das Angebot zur gewünschten Marke? Ohne Marke – oder wenn das Produkt selbst die Marke ist – passt alles
+// Bei Obst und Öl zählt die genannte Sorte: Wer „Bananen“ schreibt, will keine Orangen angezeigt bekommen
+const SORTEN = {obst: ["apfel|äpfel", "banane", "clementine|mandarine", "orange", "traube"], oel: ["olivenöl", "rapsöl", "sonnenblumenöl"]};
 function markePasst(o, i){
+  if(SORTEN[i.produkt]){
+    const text = String(i.text || i.name || "").toLowerCase(), t = titel(o).toLowerCase(), s = SORTEN[i.produkt].filter(x => x.split("|").some(w => text.includes(w)));
+    if(s.length && !s.some(x => x.split("|").some(w => t.includes(w)))) return false;
+  }
   const m = norm(i.marke); if(!m) return true;
   const p = i.produkt ? produkt(i.produkt) : null;
   if(p && ([p.name, ...(p.woerter || [])].some(w => norm(w).includes(m)) && norm(p.name).includes(m))) return true;
@@ -210,7 +218,7 @@ function markePasst(o, i){
 // Angebote für einen Eintrag: gewünschte Marke zuerst, danach andere Marken
 function relevanteFuer(i){
   if(!i.produkt) return [];
-  const offs = relevante(i.produkt); if(!i.marke) return offs;
+  const offs = relevante(i.produkt); if(!i.marke && !SORTEN[i.produkt]) return offs;
   const r = o => istDauer(o) ? 2 : markePasst(o, i) ? 0 : 1;
   return offs.map((o, n) => [o, n]).sort((a, b) => r(a[0]) - r(b[0]) || a[1] - b[1]).map(x => x[0]);
 }
@@ -247,7 +255,7 @@ function itemRow(i){
   if(!i.done && i.produkt){
     const o = relevanteFuer(i)[0];
     if(o){ const w = wann(o); const andere = !markePasst(o, i);
-      deal = `<span class="deal ${istDauer(o) || andere ? "grau" : w.soon ? "soon" : ""}">${istDauer(o) ? "💶" : "🏷️"} ${esc(euro(o.preis))}${o.menge ? ` / ${esc(String(o.menge).slice(0, 18))}` : ""} · ${esc(markt(o.markt).name)} · ${esc(w.txt)}${andere ? ` · ${esc(o.marke ? String(o.marke).slice(0, 24) : "andere Marke")}` : ""}</span>`; }
+      deal = `<span class="deal ${istDauer(o) || andere ? "grau" : w.soon ? "soon" : ""}">${istDauer(o) ? "💶" : "🏷️"} ${esc(euro(o.preis))}${o.menge ? ` / ${esc(String(o.menge).slice(0, 18))}` : ""} · ${esc(markt(o.markt).name)} · ${esc(w.txt)}${andere ? ` · ${esc(o.marke ? String(o.marke).slice(0, 24) : i.marke ? "andere Marke" : "andere Sorte")}` : ""}</span>`; }
   }
   if(!i.done && !i.produkt){
     const st = wunschStatus(i);
@@ -266,6 +274,7 @@ function itemRow(i){
   if(i.marke) sub.push(`<span class="brand">${esc(i.marke)}</span>`);
   if(i.inhalt) sub.push(esc(i.inhalt));
   if(i.notiz) sub.push("📝 " + esc(i.notiz));
+  if(familie && i.von && i.von !== familie.name) sub.push("👤 " + esc(i.von));
   const mt = mengeText(i);
   return `<li class="${i.done ? "done" : ""}" data-id="${esc(i.id)}">
     <button class="chk" data-a="toggle" aria-label="abhaken">${i.done ? "✓" : ""}</button>
@@ -436,7 +445,7 @@ function renderEdit(){
     <textarea class="field" id="edNotiz" maxlength="200" placeholder="z. B. laktosefrei, für den Kuchen am Sonntag">${esc(it.notiz || "")}</textarea>
     <span class="lbl">Bereich im Laden</span>
     <div class="kats">${KATS.map(k => `<button data-k="${esc(k.id)}" class="${ik === k.id ? "on" : ""}">${esc(k.emoji)} ${esc(k.name)}</button>`).join("")}</div>
-    ${!it.produkt && wunschStatus(it) === "abgelehnt" ? `<div class="banner" style="border-width:1px; margin-top:14px; font-size:.9rem">Unter diesem Namen war keine Angebotssuche möglich. Trag oben einen genaueren Namen ein, z. B. „Haselnusscreme“ statt nur den Markt.</div>` : !it.produkt ? `<div class="banner" style="border-width:1px; margin-top:14px; font-size:.9rem">🔎 Für „${esc(it.text)}“ ist die Angebotssuche angefragt. Das Ergebnis kommt meist innerhalb von 1–3 Stunden, danach wird es jede Woche automatisch mitgesucht.
+    ${!it.produkt && wunschStatus(it) === "abgelehnt" ? `<div class="banner" style="border-width:1px; margin-top:14px; font-size:.9rem">Unter diesem Namen war keine Angebotssuche möglich. Trag oben einen genaueren Namen ein, z. B. „Haselnusscreme“ statt nur den Markt.</div>` : !it.produkt ? `<div class="banner" style="border-width:1px; margin-top:14px; font-size:.9rem">🔎 Für „${esc(it.text)}“ ist die Angebotssuche angefragt. Das Ergebnis kommt meist am selben Tag, danach wird es jede Woche automatisch mitgesucht.
       <div style="margin-top:8px"><button class="btn ghost small" id="edWunsch">Nochmal anfragen</button></div></div>` : ""}
     ${offs.length ? `<span class="lbl">🏷️ Angebote dafür</span><div class="ed-deals">${offs.map(o => offRow(o)).join("")}</div>` : ""}
     ${it.inhalt || it.code ? `<p class="note">${it.inhalt ? "Inhalt: " + esc(it.inhalt) : ""}${it.code ? ` · Barcode ${esc(it.code)}` : ""}</p>` : ""}
@@ -830,7 +839,9 @@ function renderAngebote(){
   const h = heute();
   const n0 = PRODUKTE.filter(p => aufListe.has(p.id) && echte(p.id).length).length;
   if(n0) $("#dealBadge").dataset.n = n0; else delete $("#dealBadge").dataset.n;
-  $("#prospTitel").style.display = $("#prospekte").style.display = offSort === "markt" ? "none" : "";
+  $("#prospTitel").style.display = $("#prospekte").style.display = offSort === "markt" || offSort === "plan" ? "none" : "";
+  $("#suchA").style.display = $("#offFilter").style.display = offSort === "plan" ? "none" : "";
+  if(offSort === "plan"){ renderPlan(); return; }
   if(offSort === "markt"){ renderNachMarkt(prods, aufListe, q); return; }
   $("#mkPick").innerHTML = "";
   if(q) prods = prods.filter(p => prodPasst(p, q) || relevante(p.id).some(o => offPasst(o, q)));
@@ -946,15 +957,16 @@ function renderProdukte(){
         <div class="fact"><span class="k">Rhythmus</span><span class="v">${r ? `etwa alle ${r.wochen} Woche${r.wochen > 1 ? "n" : ""}` : `<span class="note">noch zu wenig Daten</span>`}</span></div>
         <div class="fact"><span class="k">Bester Preis bisher</span><span class="v">${tief ? `${esc(euro(tief.preis))}${grundpreis(tief) ? ` <span class="note">(${esc(grundpreis(tief))})</span>` : ""}<br><span class="note">${esc(titel(tief))} · ${esc(markt(tief.markt).name)}</span>` : "–"}</span></div>
       </div>
+      ${alarmHtml(p, hist)}
       ${hist.length ? `<table>${hist.slice(0, 25).map(o => `<tr><td>${esc(datum(o.von))}</td><td>${esc(markt(o.markt).name)}<br><span class="note">${esc(titel(o))}${o.menge ? " · " + esc(o.menge) : ""}</span></td><td class="r">${esc(euro(o.preis))}${grundpreis(o) ? `<br><span class="note">${esc(grundpreis(o))}</span>` : ""}</td></tr>`).join("")}</table>` : ""}
       </div>`;
     }
     return `<div class="card" data-p="${esc(p.id)}"><div class="prod">${prodTile(p)}
-      <div class="pm"><b>${esc(p.name)}</b><span class="${hot ? "hot" : ""}">${esc(sub)}</span></div><span class="go">${openProd === p.id ? "▴" : "▾"}</span></div>${det}</div>`;
+      <div class="pm"><b>${esc(p.name)}${alarme[p.id] ? " 🔔" : ""}</b><span class="${hot ? "hot" : ""}">${esc(sub)}</span></div><span class="go">${openProd === p.id ? "▴" : "▾"}</span></div>${det}</div>`;
   }).join("");
 }
 $("#products").addEventListener("click", e => {
-  if(e.target.closest("a")) return;
+  if(e.target.closest("a") || alarmKlick(e)) return;
   const c = e.target.closest(".card[data-p]"); if(!c) return;
   openProd = openProd === c.dataset.p ? null : c.dataset.p; renderProdukte();
 });
@@ -995,7 +1007,7 @@ function show(v, vomZurueck){
   window.scrollTo({top:0});
 }
 document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if(b) show(b.dataset.v); });
-function renderAll(){ renderListe(); renderVorrat(); renderAngebote(); renderProdukte(); renderMaerkte(); renderProspekte(); }
+function renderAll(){ renderListe(); renderVorrat(); renderAngebote(); renderProdukte(); renderMaerkte(); renderProspekte(); renderHinweise(); }
 
 /* ---------- Scanner ---------- */
 let scanner = null, scanning = false, busy = false, scanZiel = "liste";
@@ -1092,11 +1104,332 @@ function aufUpdatePruefen(){
   }).catch(() => {});
 }
 
+/* ---------- Feiertage (Bayern) und Ladenschluss ---------- */
+function ostern(j){
+  const a=j%19,b=Math.floor(j/100),c=j%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+  return new Date(j, Math.floor((h+l-7*m+114)/31)-1, (h+l-7*m+114)%31+1);
+}
+const plusTage = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const FEST = {"01-01":"Neujahr","01-06":"Heilige Drei Könige","05-01":"Tag der Arbeit","08-15":"Mariä Himmelfahrt","10-03":"Tag der Deutschen Einheit","11-01":"Allerheiligen","12-25":"1. Weihnachtstag","12-26":"2. Weihnachtstag"};
+function feiertag(d){
+  const f = FEST[isoDay(d).slice(5)]; if(f) return f;
+  const o = ostern(d.getFullYear()), i = isoDay(d);
+  for(const [n, name] of [[-2,"Karfreitag"],[1,"Ostermontag"],[39,"Christi Himmelfahrt"],[50,"Pfingstmontag"],[60,"Fronleichnam"]]) if(isoDay(plusTage(o, n)) === i) return name;
+  return null;
+}
+const ladenZu = d => d.getDay() === 0 || !!feiertag(d);
+// Hinweis, wenn in den nächsten 4 Tagen ein Feiertag oder Heiligabend ansteht
+function ladenHinweis(){
+  const h = parseDay(heute()); let ft = null;
+  for(let n = 0; n <= 4 && !ft; n++){ const d = plusTage(h, n); if(feiertag(d)) ft = d; }
+  if(!ft) return null;
+  let a = ft, e = ft;
+  while(ladenZu(plusTage(a, -1))) a = plusTage(a, -1);
+  while(ladenZu(plusTage(e, 1))) e = plusTage(e, 1);
+  const n = Math.round((e - a) / 86400000) + 1, vor = plusTage(a, -1), auf = plusTage(e, 1);
+  const rel = d => { const t = tageBis(isoDay(d)); return (t === 0 ? "Heute, " : t === 1 ? "Morgen, " : "") + kurz(isoDay(d)); };
+  const namen = []; for(let d = a; d <= e; d = plusTage(d, 1)) if(feiertag(d)) namen.push(feiertag(d));
+  let t = "";
+  if(vor >= h){
+    const mt = isoDay(vor).slice(5);
+    t = mt === "12-24" ? `<b>${rel(vor)}: Läden nur bis 14 Uhr offen.</b> ` : mt === "12-31" ? `<b>${rel(vor)} ist Silvester:</b> Viele Märkte schließen früher. ` : `<b>${rel(vor)} ist der letzte Einkaufstag</b> vor dem Feiertag. `;
+  }
+  t += `${n === 1 ? `${rel(a)} ist zu` : `Danach ${n} Tage zu`.replace("Danach", vor >= h ? "Danach" : "Zurzeit")} (${namen.join(", ")}). Wieder offen ab ${kurz(isoDay(auf))}`;
+  return {key: isoDay(ft), html: t, emoji: isoDay(ft).slice(5, 7) === "12" ? "🎄" : "📅"};
+}
+
+/* ---------- Preisalarm ---------- */
+// alarme[produkt] = {preis, je, claude}; je = "kg", "l", … oder "" für den Packungspreis
+let alarme = load("alarme", {}); if(!alarme || typeof alarme !== "object" || Array.isArray(alarme)) alarme = {};
+let alarmWeg = load("alarmweg", {}); if(!alarmWeg || typeof alarmWeg !== "object") alarmWeg = {};
+const JE_TXT = {kg:"pro Kilo", l:"pro Liter", wl:"pro Waschladung", rolle:"pro Rolle", "stück":"pro Stück", beutel:"pro Beutel"};
+const zahlEin = s => { const n = Number(String(s || "").replace(/[€\s]/g, "").replace(",", ".")); return isFinite(n) && n > 0 && n < 1000 ? Math.round(n * 100) / 100 : null; };
+function alarmTreffer(pid){
+  const a = alarme[pid]; if(!a) return null;
+  const wert = o => { if(!a.je) return o.preis; const v = vergleich(o); return v && v.je === a.je ? v.wert : null; };
+  return echte(pid).map(o => ({o, w: wert(o)})).filter(x => x.w !== null && x.w <= a.preis + 0.001).sort((x, y) => x.w - y.w)[0] || null;
+}
+const offKey = o => [o.produkt, o.markt, o.von, o.preis].join("|");
+function alarmSenden(pid, a){
+  fetch(WUNSCH_URL, {method:"POST", body: JSON.stringify({alarm: pid, p: a ? a.preis : 0, j: a ? a.je : ""})})
+    .then(r => { if(!r.ok) throw 0; }).catch(() => toast("⚠️ Alarm gilt in der App. Die Claude-Nachricht konnte nicht eingerichtet werden."));
+}
+function alarmHtml(p, hist){
+  const a = alarme[p.id], je = a ? a.je : (bezug(hist) || "");
+  return `<div class="alarm"><b>🔔 Preisalarm</b>
+    <div class="alarm-z"><input class="field" inputmode="decimal" data-al="${esc(p.id)}" data-je="${esc(je)}" value="${a ? esc(a.preis.toFixed(2).replace(".", ",")) : ""}" placeholder="Wunschpreis" aria-label="Wunschpreis in Euro" maxlength="7"><span>€ ${esc(JE_TXT[je] || "je Packung")}</span></div>
+    <label class="alarm-c"><input type="checkbox" data-alc="${esc(p.id)}" ${a && a.claude ? "checked" : ""}> auch als Nachricht in Tekins Claude-App</label>
+    <div class="row-actions" style="margin-top:8px"><button class="btn small" data-als="${esc(p.id)}">${a ? "Ändern" : "Alarm stellen"}</button>${a ? `<button class="btn ghost small" data-alx="${esc(p.id)}">Ausschalten</button>` : ""}</div></div>`;
+}
+function alarmKlick(e){
+  const s = e.target.closest("button[data-als]"), x = e.target.closest("button[data-alx]");
+  if(s){
+    const pid = s.dataset.als, inp = document.querySelector(`input[data-al="${CSS.escape(pid)}"]`), n = zahlEin(inp.value);
+    if(n === null){ toast("Bitte einen Preis eintragen, z. B. 9,99"); inp.focus(); return true; }
+    const vor = alarme[pid], cl = document.querySelector(`input[data-alc="${CSS.escape(pid)}"]`).checked;
+    alarme[pid] = {preis: n, je: inp.dataset.je, claude: cl}; save("alarme", alarme);
+    if(cl) alarmSenden(pid, alarme[pid]); else if(vor && vor.claude) alarmSenden(pid, null);
+    const t = alarmTreffer(pid); renderAll();
+    toast(t ? `🔔 Gibt es schon: ${euro(t.o.preis)} bei ${markt(t.o.markt).name}` : "🔔 Alarm ist gestellt"); return true;
+  }
+  if(x){ const a = alarme[x.dataset.alx]; if(a && a.claude) alarmSenden(x.dataset.alx, null); delete alarme[x.dataset.alx]; save("alarme", alarme); renderAll(); toast("Alarm ausgeschaltet"); return true; }
+  return !!e.target.closest(".alarm");
+}
+
+/* ---------- Hinweise über der Liste ---------- */
+function renderHinweise(){
+  let html = "";
+  const l = ladenHinweis();
+  if(l && load("ladenweg", "") !== l.key) html += `<div class="hinw laden"><span class="he">${l.emoji}</span><div>${l.html}</div><button data-hw="laden" data-k="${esc(l.key)}" aria-label="Hinweis ausblenden">✕</button></div>`;
+  for(const pid of Object.keys(alarme)){
+    const p = produkt(pid), t = p && alarmTreffer(pid); if(!t || alarmWeg[pid] === offKey(t.o)) continue;
+    html += `<div class="hinw al"><span class="he">🔔</span><div><b>${esc(p.name)} unter deinem Wunschpreis:</b> ${esc(euro(t.o.preis))}${grundpreis(t.o) ? ` (${esc(grundpreis(t.o))})` : ""} bei ${esc(markt(t.o.markt).name)}, ${esc(wann(t.o).txt)}</div><button data-hw="alarm" data-k="${esc(pid)}" aria-label="Hinweis ausblenden">✕</button></div>`;
+  }
+  const pl = planRechnen(heute());
+  if(pl.zwei.length && pl.gesamt >= 3){
+    const n = pl.zwei.length === 2 ? pl.zwei.map(id => markt(id).name).join(" + ") : markt(pl.zwei[0]).name;
+    html += `<button class="hinw plan" id="zumPlan"><span class="he">🧭</span><div><b>Einkaufsplan:</b> ${esc(n)} – ${pl.nZwei} von ${pl.gesamt} Sachen im Angebot</div><span class="go">›</span></button>`;
+  }
+  $("#hinweise").innerHTML = html;
+}
+$("#hinweise").addEventListener("click", e => {
+  if(e.target.closest("#zumPlan")){ offSort = "plan"; save("sort", offSort); show("angebote"); renderAngebote(); return; }
+  const b = e.target.closest("button[data-hw]"); if(!b) return;
+  if(b.dataset.hw === "laden") save("ladenweg", b.dataset.k);
+  else { const t = alarmTreffer(b.dataset.k); if(t){ alarmWeg[b.dataset.k] = offKey(t.o); save("alarmweg", alarmWeg); } }
+  renderHinweise();
+});
+
+/* ---------- Einkaufsplan: Welche Märkte lohnen sich für die Liste? ---------- */
+let planTag = null, planWahl = null;
+function planRechnen(tag){
+  const items = liste.filter(i => !i.done);
+  // je Eintrag: bestes passendes Angebot pro Markt an diesem Tag
+  const zeilen = items.map(i => {
+    const offs = i.produkt ? echte(i.produkt).filter(o => o.von <= tag && o.bis >= tag && markePasst(o, i)) : [];
+    offs.sort(nachPreis(offs)); const pm = {};
+    offs.forEach((o, n) => { if(!pm[o.markt]) pm[o.markt] = {o, rang: n}; });
+    return {i, pm};
+  });
+  const ids = MAERKTE.map(m => m.id).filter(id => zeilen.some(z => z.pm[id]));
+  // Erst zählt, wie viel man bekommt, dann wie oft dort das günstigste Angebot ist
+  const wert = ms => { let n = 0, r = 0; for(const z of zeilen){ const t = ms.map(m => z.pm[m]).filter(Boolean); if(t.length){ n++; r += Math.min(...t.map(x => x.rang)); } } return {ms, n, r}; };
+  const besser = (a, b) => b.n - a.n || a.r - b.r || a.ms.length - b.ms.length;
+  const einzeln = ids.map(id => wert([id])).sort(besser);
+  const paare = []; ids.forEach((a, x) => ids.slice(x + 1).forEach(b => paare.push(wert([a, b])))); paare.sort(besser);
+  const e = einzeln[0], p = paare[0], zwei = p && p.n > e.n ? p : e;
+  return {zeilen, einzeln, gesamt: items.length, zwei: zwei ? zwei.ms : [], nZwei: zwei ? zwei.n : 0};
+}
+function renderPlan(){
+  const h = heute();
+  const tage = [h, ...[...new Set(ANGEBOTE.filter(o => o.von > h && !istDauer(o) && meineMaerkte.includes(o.markt)).map(o => o.von))].sort().slice(0, 2)];
+  if(!tage.includes(planTag)) planTag = h;
+  const pl = planRechnen(planTag);
+  $("#mkPick").innerHTML = "";
+  const tagBtn = tage.map(t => `<button data-pt="${t}" class="${t === planTag ? "on" : ""}">${t === h ? "Heute" : kurz(t)}</button>`).join("");
+  const kopf = `<div class="chips" style="margin-top:4px">${tagBtn}</div>${ladenZu(parseDay(planTag)) ? `<div class="card note">📅 ${planTag === h ? "Heute" : kurz(planTag)} haben die Läden zu.</div>` : ""}`;
+  if(!pl.gesamt){ $("#offers").innerHTML = kopf + `<div class="card empty"><div class="big">🧭</div>Trag zuerst etwas auf deiner Liste ein. Dann siehst du hier, welche Märkte sich lohnen.</div>`; return; }
+  if(!pl.zwei.length){ $("#offers").innerHTML = kopf + `<div class="card empty"><div class="big">🔎</div>Für deine Liste gibt es an diesem Tag keine passenden Angebote.</div>`; return; }
+  let ms = planWahl && planWahl.length && planWahl.every(id => pl.einzeln.some(x => x.ms[0] === id)) ? planWahl : pl.zwei;
+  const nach = {}; const rest = [];
+  for(const z of pl.zeilen){ const t = ms.filter(m => z.pm[m]).sort((a, b) => z.pm[a].rang - z.pm[b].rang)[0]; if(t) (nach[t] = nach[t] || []).push({i: z.i, o: z.pm[t].o, best: z.pm[t].rang === 0}); else rest.push(z.i); }
+  const wahl = pl.einzeln.map(x => { const id = x.ms[0], m = markt(id), on = ms.includes(id); return `<button data-pm="${esc(id)}" class="${on ? "on" : ""}" aria-pressed="${on}" style="${on ? `background:${safeColor(m.farbe)}` : ""}"><span class="dot" style="background:${on ? "#fff" : safeColor(m.farbe)}"></span>${esc(m.name)} <span class="n">${x.n}</span></button>`; }).join("");
+  const n = Object.values(nach).reduce((a, b) => a + b.length, 0);
+  const zeile = ({i, o, best}) => `<div class="off"><button class="chk" data-pi="${esc(i.id)}" aria-label="${esc(i.text)} abhaken"></button><div class="off-main"><b>${esc(i.text)}</b>${mengeText(i) ? ` <span class="qty">${esc(mengeText(i))}</span>` : ""}<br><span class="note">${esc(titel(o))}${o.menge ? " · " + esc(o.menge) : ""}</span><div class="when">${esc(wann(o).txt)}</div></div>${preisHtml(o, best)}</div>`;
+  $("#offers").innerHTML = kopf + `<div class="card"><b>${esc(ms.map(id => markt(id).name).join(" + "))}: ${n} von ${pl.gesamt} Sachen im Angebot</b><div class="note" style="margin:2px 0 8px">Die Zahl zeigt, wie viel es im Markt von deiner Liste im Angebot gibt. Tippe, um Märkte an- oder abzuwählen.</div><div class="mkpick" style="flex-wrap:wrap">${wahl}</div></div>` +
+    ms.filter(id => nach[id]).map(id => `<div class="card"><div class="mkhead"><span class="mkname" style="background:${safeColor(markt(id).farbe)}">${esc(markt(id).name)}</span><span class="cnt">${nach[id].length} auf dem Zettel</span></div>${nach[id].map(zeile).join("")}</div>`).join("") +
+    (rest.length ? `<div class="card"><b>Ohne Angebot</b> <span class="note">– nimm es mit, wo du gerade bist</span>${rest.map(i => `<div class="off"><button class="chk" data-pi="${esc(i.id)}" aria-label="${esc(i.text)} abhaken"></button><div class="off-main">${esc(i.text)}${i.marke ? ` <span class="note">· ${esc(i.marke)}</span>` : ""}</div></div>`).join("")}</div>` : "");
+}
+$("#offers").addEventListener("click", e => {
+  const t = e.target.closest("button[data-pt]"), m = e.target.closest("button[data-pm]"), i = e.target.closest("button[data-pi]");
+  if(t){ planTag = t.dataset.pt; planWahl = null; renderPlan(); }
+  else if(m){ const akt = [...document.querySelectorAll("#offers button[data-pm].on")].map(b => b.dataset.pm); planWahl = akt.includes(m.dataset.pm) ? akt.filter(x => x !== m.dataset.pm) : [...akt, m.dataset.pm]; renderPlan(); }
+  else if(i){ const it = liste.find(x => x.id === i.dataset.pi); if(it){ if(!planWahl) planWahl = [...document.querySelectorAll("#offers button[data-pm].on")].map(b => b.dataset.pm); it.done = true; save("liste", liste); renderAll(); toast(`✓ ${it.text} im Wagen`); } }
+});
+
+/* ---------- Familienliste: gemeinsam, live, Ende-zu-Ende verschlüsselt ----------
+   In der Datenbank liegt je Eintrag nur verschlüsselter Text. Der Schlüssel steckt im Einladungslink hinter dem #
+   und wird nie an einen Server geschickt. Je Eintrag gewinnt die neueste Änderung (z). */
+const DB_URL = "https://kompass-spiele-default-rtdb.europe-west1.firebasedatabase.app";
+let familie = load("familie", null), fKey = null, fQuelle = null, fStatus = "aus", fTimer = 0, fLaeuft = false, fErst = load("ferst", false);
+const FELDER = ["text","done","menge","einheit","marke","notiz","kat","katManuell","prio","code","bild","inhalt","von","angefragt"];
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const ub64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const zufall = n => b64u(crypto.getRandomValues(new Uint8Array(n)));
+const fOk = f => !!f && typeof f === "object" && /^[A-Za-z0-9_-]{32}$/.test(f.id || "") && /^[A-Za-z0-9_-]{43}$/.test(f.key || "");
+if(!fOk(familie)) familie = null;
+const fSchluessel = async () => fKey || (fKey = await crypto.subtle.importKey("raw", ub64(familie.key), "AES-GCM", false, ["encrypt", "decrypt"]));
+async function fZu(o){ const iv = crypto.getRandomValues(new Uint8Array(12)); return b64u(iv) + "." + b64u(await crypto.subtle.encrypt({name:"AES-GCM", iv}, await fSchluessel(), new TextEncoder().encode(JSON.stringify(o)))); }
+async function fAuf(s){ try{ const [a, b] = String(s).split("."); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM", iv: ub64(a)}, await fSchluessel(), ub64(b)))); }catch(e){ return null; } }
+const fKern = i => { const o = {}; for(const f of FELDER) if(i[f] !== undefined && i[f] !== null && i[f] !== "" && i[f] !== false) o[f] = i[f]; return o; };
+function fPruefen(o){
+  if(!o || typeof o.text !== "string" || !o.text.trim()) return null;
+  const t = (x, n) => typeof x === "string" ? x.slice(0, n) : "";
+  const m = Number(o.menge), r = {text: o.text.trim().slice(0, 80), done: o.done === true, menge: m > 0 && m < 100000 ? m : 1, einheit: EINHEITEN.includes(o.einheit) ? o.einheit : "", marke: t(o.marke, 60), notiz: t(o.notiz, 200), inhalt: t(o.inhalt, 30), bild: safeImg(o.bild) || "", von: t(o.von, 20)};
+  if(typeof o.code === "string" && /^\d{8,14}$/.test(o.code)) r.code = o.code;
+  if(KATS.some(k => k.id === o.kat)) r.kat = o.kat;
+  if(o.katManuell === true) r.katManuell = true; if(o.prio === true) r.prio = true; if(o.angefragt === true) r.angefragt = true;
+  return r;
+}
+function fSetze(s){ if(fStatus !== s){ fStatus = s; renderFamilie(); } }
+// Eigene Änderungen erkennen: Vergleich mit dem zuletzt abgeglichenen Stand
+function fVergleiche(){
+  if(!familie || fErst) return;
+  const snap = load("fsnap", {}); let neu = false; const da = new Set();
+  for(const i of liste){
+    if(!/^[a-z0-9]{4,20}$/.test(i.id || "")) i.id = uid();
+    if(!snap[i.id] && !i.von && familie.name) i.von = familie.name;
+    da.add(i.id); const j = JSON.stringify(fKern(i)), s = snap[i.id];
+    if(!s || s.j !== j){ snap[i.id] = {j, z: Math.max(Date.now(), (s ? s.z : 0) + 1), d: 1}; neu = true; }
+  }
+  for(const id of Object.keys(snap)) if(!da.has(id) && snap[id].j !== null){ snap[id] = {j: null, z: Math.max(Date.now(), snap[id].z + 1), d: 1}; neu = true; }
+  if(neu){ save("fsnap", snap); fSenden(); }
+}
+async function fSenden(){
+  if(!familie || fLaeuft || fErst) return; const f = familie;
+  const snap = load("fsnap", {}), ids = Object.keys(snap).filter(id => snap[id].d); if(!ids.length) return;
+  fLaeuft = true; let ok = false;
+  try{
+    const body = {}, z = {};
+    for(const id of ids.slice(0, 200)){ const s = snap[id]; z[id] = s.z; body[id] = await fZu({...(s.j === null ? {weg: 1} : JSON.parse(s.j)), z: s.z, wer: f.name || ""}); }
+    const r = await fetch(`${DB_URL}/einkauf/${f.id}/e.json?print=silent`, {method: "PATCH", body: JSON.stringify(body)});
+    if(r.status === 401 || r.status === 403) fSetze("gesperrt");
+    else if(r.ok && familie === f){ const n = load("fsnap", {}); for(const id in z) if(n[id] && n[id].z === z[id]) delete n[id].d; save("fsnap", n); ok = true; }
+  }catch(e){}
+  fLaeuft = false; clearTimeout(fTimer);
+  const offen = Object.values(load("fsnap", {})).some(s => s.d);
+  if(offen && familie) fTimer = setTimeout(fSenden, ok ? 200 : 15000);
+  if(ok && !fQuelle) fVerbinden();
+  if(!ok && fStatus !== "gesperrt") fSetze("wartet");
+}
+// Änderungen der anderen übernehmen; voll = kompletter Stand vom Server
+async function fEmpfangen(daten, voll){
+  const f = familie, roh = Object.entries(daten || {}).filter(([id]) => /^[a-z0-9]{4,20}$/.test(id));
+  const klar = await Promise.all(roh.map(async ([id, v]) => [id, v === null ? null : await fAuf(v)]));
+  if(familie !== f || !f) return;
+  const snap = load("fsnap", {}), meld = []; let neu = false; const alt = new Set();
+  if(fErst){
+    // Beim Beitreten: gleiche offene Einträge nicht doppelt anlegen
+    const dort = new Set(klar.filter(([, o]) => o && !o.weg && !o.done && typeof o.text === "string").map(([, o]) => norm(o.text)));
+    const alle = new Set(klar.filter(([, o]) => o && !o.weg && typeof o.text === "string").map(([, o]) => norm(o.text)));
+    // Nach dem Einspielen einer Sicherung ("wieder") gilt der Stand der Familie, nicht die alte Datei
+    liste = fErst === "wieder" && alle.size ? [] : liste.filter(i => snap[i.id] || !(i.done ? alle : dort).has(norm(i.text))); neu = true;
+  }
+  for(const [id, o] of klar){
+    if(!o || !(o.z > 0)) continue; const s = snap[id];
+    if(o.weg && Date.now() - o.z > 45 * 864e5) alt.add(id);
+    if(s && s.z >= o.z) continue;
+    const i = liste.findIndex(x => x.id === id), wer = String(o.wer || "Jemand").slice(0, 20), fremd = o.wer !== f.name;
+    if(o.weg){ if(i >= 0){ if(fremd && !liste[i].done) meld.push(`${wer} hat ${liste[i].text} gelöscht`); liste.splice(i, 1); neu = true; } snap[id] = {j: null, z: o.z}; continue; }
+    const p = fPruefen(o); if(!p) continue;
+    const vor = i >= 0 ? liste[i] : null, it = {id, ...p};
+    if(vor){ for(const k of ["katV3", "geprueft", "produktFest", "produkt"]) if(vor[k] !== undefined && vor.text === p.text) it[k] = vor[k]; }
+    if(!it.produktFest) it.produkt = erkenne(it.text + " " + (it.marke || ""), it.code, it.code && !it.katManuell ? it.kat : null);
+    if(vor) liste[i] = it; else liste.unshift(it);
+    if(fremd) meld.push(!vor ? `${wer}: ${it.text} dazu` : it.done && !vor.done ? `${wer} hat ${it.text} abgehakt ✓` : !it.done && vor.done ? `${wer}: ${it.text} wieder offen` : `${wer} hat ${it.text} geändert`);
+    snap[id] = {j: JSON.stringify(fKern(it)), z: o.z}; neu = true;
+  }
+  // Vom Server verschwundene, längst abgeglichene Einträge entfernen (nur, wenn dort überhaupt etwas liegt)
+  if(voll && roh.length){ const dort = new Set(roh.map(x => x[0])); for(const id of Object.keys(snap)) if(!dort.has(id) && !snap[id].d){ if(snap[id].j !== null){ liste = liste.filter(i => i.id !== id); neu = true; } delete snap[id]; } }
+  if(voll && !roh.length) for(const s of Object.values(snap)) if(s.j !== null) s.d = 1;
+  save("fsnap", snap); const erst = fErst; fErst = false;
+  if(neu) saveRoh("liste", liste);
+  if(alt.size && !erst) fetch(`${DB_URL}/einkauf/${f.id}/e.json?print=silent`, {method: "PATCH", body: JSON.stringify(Object.fromEntries([...alt].map(x => [x, null])))}).catch(() => {});
+  if(neu && !editId && !vorratEditId) renderAll();
+  if(meld.length && !erst) toast(meld.length === 1 ? "👨‍👩‍👧 " + meld[0] : `👨‍👩‍👧 ${meld.length} Änderungen an der Familienliste`);
+  if(erst){ save("ferst", false); toast("👨‍👩‍👧 Familienliste verbunden"); }
+  fVergleiche(); fSenden();
+}
+let fKette = Promise.resolve();
+function fVerbinden(){
+  if(!familie || fQuelle || document.visibilityState === "hidden") return;
+  fErst = load("ferst", false); fSetze("wartet");
+  const q = fQuelle = new EventSource(`${DB_URL}/einkauf/${familie.id}/e.json`);
+  const nimm = ev => { let m; try{ m = JSON.parse(ev.data); }catch(e){ return; } if(!m || typeof m.path !== "string") return; fSetze("live");
+    const weg = m.path.split("/").filter(Boolean);
+    fKette = fKette.then(() => weg.length === 0 ? fEmpfangen(m.data, ev.type === "put") : weg.length === 1 ? fEmpfangen({[weg[0]]: m.data}, false) : null).catch(() => {}); };
+  q.addEventListener("put", nimm); q.addEventListener("patch", nimm);
+  q.addEventListener("cancel", () => { fTrennen(); fSetze("gesperrt"); });
+  q.onerror = () => { if(q !== fQuelle) return;
+    if(q.readyState === EventSource.CLOSED){ fTrennen();
+      // Unterscheiden: kein Netz oder Datenbank noch nicht freigeschaltet
+      fetch(`${DB_URL}/einkauf/${familie.id}/e.json?shallow=true`).then(r => { if(r.status === 401 || r.status === 403) fSetze("gesperrt"); else setTimeout(fVerbinden, 10000); }).catch(() => { fSetze("wartet"); setTimeout(fVerbinden, 20000); });
+    } else fSetze("wartet"); };
+}
+function fTrennen(){ if(fQuelle){ fQuelle.close(); fQuelle = null; } }
+function fStart(f, erst){
+  fTrennen(); clearTimeout(fTimer); familie = f; fKey = null; fErst = erst; save("familie", f); save("ferst", erst); save("fsnap", {});
+  if(!erst) fVergleiche(); fVerbinden(); renderFamilie();
+}
+function fVerlassen(){ fTrennen(); clearTimeout(fTimer); familie = null; fKey = null; fErst = false; save("familie", null); save("fsnap", {}); save("ferst", false); fStatus = "aus"; renderFamilie(); renderAll(); }
+const fName = s => String(s || "").trim().slice(0, 20);
+function fEinladen(){
+  const link = location.origin + location.pathname + `#familie=${familie.id}.${familie.key}`;
+  teilen("Familienliste", "🛒 Komm in unsere gemeinsame Einkaufsliste. Link öffnen, Namen eintragen, fertig:\n" + link, "Einladung kopiert – jetzt in WhatsApp einfügen");
+}
+const F_TXT = {live:"🟢 Verbunden – Änderungen sind sofort bei allen", wartet:"🟠 Warte auf Verbindung. Änderungen werden nachgereicht.", gesperrt:"🔒 Die Datenbank ist noch nicht freigeschaltet. Deine Liste funktioniert weiter, nur ohne Abgleich.", aus:""};
+function renderFamilie(){
+  const b = $("#famBox"); if(!b) return;
+  if(b.contains(document.activeElement) && document.activeElement.tagName === "INPUT") { const st = $("#famStatus"); if(st) st.textContent = F_TXT[fStatus]; return; }
+  b.innerHTML = familie ? `<div id="famStatus" class="note" style="font-size:.9rem">${F_TXT[fStatus]}</div><div class="note" style="margin-top:4px">Du bist dabei als <b>${esc(familie.name || "ohne Namen")}</b>.</div>
+      <div class="row-actions"><button class="btn" id="famEin">📤 Familie einladen</button><button class="btn ghost" id="famAus">Verlassen</button></div>`
+    : `<div class="note" style="font-size:.9rem">Alle sehen dieselbe Liste. Hakt einer etwas ab, sehen es die anderen sofort. Eure Einträge sind verschlüsselt, lesen kann sie nur, wer den Einladungslink hat.</div>
+      <input class="field" id="famName" placeholder="Dein Name" maxlength="20" style="margin-top:10px" autocomplete="given-name"><div class="row-actions"><button class="btn" id="famNeu">Familienliste starten</button></div>`;
+  $("#famPunkt").textContent = !familie ? "" : fStatus === "live" ? " · 👨‍👩‍👧 live" : " · 👨‍👩‍👧 wartet";
+}
+$("#famBox").addEventListener("click", e => {
+  if(e.target.id === "famNeu"){ const n = fName($("#famName").value); if(!n){ toast("Bitte erst deinen Namen eintragen"); $("#famName").focus(); return; } document.activeElement.blur(); fStart({id: zufall(24), key: zufall(32), name: n}, false); toast("👨‍👩‍👧 Familienliste gestartet – jetzt einladen"); }
+  else if(e.target.id === "famEin") fEinladen();
+  else if(e.target.id === "famAus"){ if(e.target.dataset.sicher){ fVerlassen(); toast("Familienliste verlassen. Deine Einträge bleiben hier."); } else { e.target.dataset.sicher = 1; e.target.textContent = "Wirklich verlassen?"; } }
+});
+function checkFamilie(){
+  if(!location.hash.startsWith("#familie=")) return false;
+  const m = location.hash.match(/^#familie=([A-Za-z0-9_-]{32})\.([A-Za-z0-9_-]{43})$/);
+  history.replaceState(null, "", location.pathname);
+  if(!m){ toast("⚠️ Der Einladungslink ist unvollständig – bitte noch einmal schicken lassen"); return true; }
+  if(familie && familie.id === m[1]){ toast("Du bist schon in dieser Familienliste"); return true; }
+  $("#importBanner").innerHTML = `<div class="banner"><b>👨‍👩‍👧 Einladung zur Familienliste</b><div class="note" style="margin:4px 0 8px">Deine Einträge kommen mit dazu.${familie ? " Deine bisherige Familienliste verlässt du dabei." : ""}</div><input class="field" id="beiName" placeholder="Dein Name" maxlength="20" value="${esc(familie ? familie.name : "")}" autocomplete="given-name">
+    <div class="row-actions"><button class="btn" id="beiJa">Mitmachen</button><button class="btn ghost" id="beiNein">Nein danke</button></div></div>`;
+  $("#beiJa").onclick = () => { const n = fName($("#beiName").value); if(!n){ toast("Bitte erst deinen Namen eintragen"); return; } $("#importBanner").innerHTML = ""; fStart({id: m[1], key: m[2], name: n}, true); };
+  $("#beiNein").onclick = () => { $("#importBanner").innerHTML = ""; };
+  return true;
+}
+window.addEventListener("online", () => { fVerbinden(); fSenden(); });
+
+/* ---------- Sicherung als Datei ---------- */
+function renderSicherung(){ const d = load("gesichert", null); $("#sichStand").textContent = d ? `Letzte Sicherung: ${datum(d)}` : "Noch nie gesichert."; }
+$("#sichRaus").onclick = () => {
+  const daten = {app: "bayazit-einkauf", stand: new Date().toISOString(), liste, vorrat, maerkte: meineMaerkte, alarme, familie};
+  const a = document.createElement("a"), u = URL.createObjectURL(new Blob([JSON.stringify(daten, null, 1)], {type: "application/json"}));
+  a.href = u; a.download = `Einkauf-Sicherung-${heute()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000);
+  save("gesichert", heute()); renderSicherung(); toast("💾 Sicherung gespeichert (Ordner Downloads)");
+};
+$("#sichRein").onclick = () => $("#sichDatei").click();
+$("#sichDatei").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  let d = null; try{ if(f.size < 5e6) d = JSON.parse(await f.text()); }catch(err){}
+  if(!d || d.app !== "bayazit-einkauf" || !Array.isArray(d.liste) || !Array.isArray(d.vorrat)){ toast("⚠️ Das ist keine Einkauf-Sicherung"); return; }
+  const li = d.liste.map(x => { const p = fPruefen(x); return p && {id: uid(), ...p}; }).filter(Boolean).slice(0, 500);
+  const n0 = (x, s) => { const n = Number(x); return isFinite(n) && n >= 0 && n < 100000 ? r1(n) : s; };
+  const vo = d.vorrat.filter(v => v && typeof v.name === "string" && v.name.trim()).slice(0, 1000).map(v => ({id: uid(), name: v.name.trim().slice(0, 80), bestand: n0(v.bestand, 1), soll: n0(v.soll, 1), einheit: VEINHEITEN.includes(v.einheit) ? v.einheit : "", marke: typeof v.marke === "string" ? v.marke.slice(0, 60) : "", ...(KATS.some(k => k.id === v.kat) ? {kat: v.kat} : {}), ...(/^\d{8,14}$/.test(v.code || "") ? {code: v.code} : {}), ...(safeImg(v.bild) ? {bild: v.bild} : {}), ...(v.prio === true ? {prio: true} : {}), produkt: erkenne(v.name + " " + (v.marke || ""), v.code, null) || null}));
+  $("#sichFrage").innerHTML = `<div class="banner" style="margin-top:12px"><b>Sicherung${d.stand ? ` vom ${esc(datum(isoDay(new Date(d.stand))))}` : ""} einspielen?</b><div class="note" style="margin:4px 0 8px">${li.length} Einträge auf der Liste, ${vo.length} im Vorrat. Das ersetzt, was jetzt auf diesem Handy steht.</div><div class="row-actions"><button class="btn" id="sichJa">Einspielen</button><button class="btn ghost" id="sichNein">Abbrechen</button></div></div>`;
+  $("#sichNein").onclick = () => { $("#sichFrage").innerHTML = ""; };
+  $("#sichJa").onclick = () => {
+    const fam = fOk(d.familie) ? {id: d.familie.id, key: d.familie.key, name: fName(d.familie.name)} : null;
+    // Erst abmelden, damit das Ersetzen nicht bei der Familie als Löschen ankommt
+    if(familie) fVerlassen();
+    liste = li; vorrat = vo; saveRoh("liste", liste); save("vorrat", vorrat);
+    if(Array.isArray(d.maerkte)){ const m = d.maerkte.filter(id => MAERKTE.some(x => x.id === id)); if(m.length){ meineMaerkte = m; save("maerkte", m); } }
+    alarme = {}; if(d.alarme && typeof d.alarme === "object") for(const [k, a] of Object.entries(d.alarme)) if(produkt(k) && a && zahlEin(a.preis)) alarme[k] = {preis: zahlEin(a.preis), je: JE_TXT[a.je] ? a.je : "", claude: a.claude === true};
+    save("alarme", alarme); $("#sichFrage").innerHTML = ""; if(fam) fStart(fam, "wieder"); renderAll(); toast("✓ Sicherung eingespielt");
+  };
+});
+
 /* ---------- Farbschema ---------- */
 const THEMEN = [["auto","◐ Auto"],["hell","☀ Hell"],["dunkel","☾ Dunkel"],["mitternacht","✦ Mitternacht"],["grau","▣ Grau"],["schwarz","● Schwarz"],["sepia","❖ Sepia"]];
 function renderThema(){ const t = THEMA.lies(); $("#themen").innerHTML = THEMEN.map(([k, n]) => `<button data-t="${k}" class="${t === k ? "on" : ""}" aria-pressed="${t === k}">${n}</button>`).join(""); }
 $("#themen").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if(!b) return; save("thema", b.dataset.t); THEMA.setze(b.dataset.t); renderThema(); });
-renderThema();
+renderThema(); renderFamilie(); renderSicherung();
 
 /* ---------- Zurück zur Kompass-Startseite: nur wenn von dort geöffnet ---------- */
 try{
@@ -1108,6 +1441,7 @@ try{
 window.addEventListener("storage", e => {
   if(e.key === "einkauf.liste"){ const l = load("liste", []); if(Array.isArray(l)) liste = l; }
   else if(e.key === "einkauf.vorrat"){ const l = load("vorrat", []); if(Array.isArray(l)) vorrat = l; }
+  else if(e.key === "einkauf.familie"){ const f = load("familie", null); fTrennen(); familie = fOk(f) ? f : null; fKey = null; fStatus = "aus"; fVerbinden(); renderFamilie(); return; }
   else if(e.key === "einkauf.thema"){ THEMA.setze(THEMA.lies()); renderThema(); return; }
   else return;
   if(!editId && !vorratEditId) renderAll();
@@ -1120,10 +1454,10 @@ init();
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 setTimeout(aufUpdatePruefen, 800);
 document.addEventListener("visibilitychange", () => {
-  if(document.visibilityState !== "visible") return;
+  if(document.visibilityState !== "visible"){ fTrennen(); return; }
   // Änderungen aus einem anderen offenen Fenster übernehmen, solange nichts bearbeitet wird
   if(!editId && !vorratEditId){ const l = load("liste", null), v = load("vorrat", null); if(Array.isArray(l)) liste = l; if(Array.isArray(v)) vorrat = v; renderAll(); }
-  aufUpdatePruefen();
+  fVerbinden(); fSenden(); aufUpdatePruefen();
 });
 
 // Produktbild groß anzeigen (Tippen auf das Bild)

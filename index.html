@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Einkauf">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.openfoodfacts.org https://static.openfoodfacts.org; connect-src 'self' https://world.openfoodfacts.org https://ntfy.sh; media-src 'self' blob: mediastream:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.openfoodfacts.org https://static.openfoodfacts.org; connect-src 'self' https://world.openfoodfacts.org https://ntfy.sh https://kompass-spiele-default-rtdb.europe-west1.firebasedatabase.app https://*.europe-west1.firebasedatabase.app; media-src 'self' blob: mediastream:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <script src="thema.js"></script>
 <script src="vendor/html5-qrcode.min.js" defer></script>
@@ -222,6 +222,12 @@
   .toast{position:fixed; left:50%; bottom:calc(92px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#17241a; color:#fff; padding:10px 16px; border-radius:12px; font-size:.92rem; z-index:30; opacity:0; transition:opacity .25s; pointer-events:none; max-width:90%; text-align:center}
   .toast.on{opacity:1}
   .mk-set{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:8px; margin-top:10px}
+  .hinw{display:flex; align-items:center; gap:10px; width:100%; text-align:left; font-family:inherit; font-size:.92rem; color:var(--text); background:var(--card); border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:14px; padding:11px 12px; margin-top:10px; box-shadow:var(--shadow)}
+  .hinw>div{flex:1; min-width:0} .hinw .he{font-size:1.25rem} .hinw.laden{border-left-color:var(--warn)} .hinw.al{border-left-color:var(--red)}
+  .hinw.plan{cursor:pointer} .hinw>button{flex:0 0 auto; border:0; background:none; color:var(--muted); font-size:1.05rem; width:40px; height:40px; cursor:pointer}
+  .alarm{background:var(--bg); border-radius:12px; padding:11px 12px; margin-top:10px; cursor:default}
+  .alarm-z{display:flex; align-items:center; gap:8px; margin-top:8px} .alarm-z .field{width:130px; flex:0 1 130px; background:var(--card)}
+  .alarm-c{display:flex; align-items:center; gap:8px; margin-top:9px; font-size:.86rem} .alarm-c input{width:20px; height:20px; flex:0 0 auto; accent-color:var(--acc)}
   .themen{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
   .themen button{border:1.5px solid var(--line); background:var(--bg); color:var(--text); border-radius:999px; padding:9px 13px; font-size:.9rem; font-weight:650; cursor:pointer; font-family:inherit}
   .themen button.on{background:var(--btn); border-color:var(--btn); color:#fff}
@@ -279,7 +285,7 @@
   <div class="wrap">
     <a class="zur-start" id="zurStart" href="https://start.kompassapps.de" hidden>← Kompass</a>
     <h1><span class="logo">🛒</span>Einkauf</h1>
-    <div class="stand" id="stand">Angebote werden geladen …</div>
+    <div class="stand"><span id="stand">Angebote werden geladen …</span><span id="famPunkt"></span></div>
     <div class="stats" id="stats"></div>
   </div>
 </div>
@@ -296,6 +302,7 @@
       </div>
       <div class="sugg" id="sugg"></div>
     </div>
+    <div id="hinweise"></div>
     <div id="list"></div>
     <div class="row-actions" id="listActions"></div>
   </section>
@@ -325,8 +332,9 @@
       <button data-f="alle">🏷️ Alle Angebote</button>
     </div>
     <div class="chips" id="offSort" style="margin-top:8px">
-      <button data-s="produkt" class="on">🛒 Nach Produkt</button>
-      <button data-s="markt">🏪 Nach Geschäft</button>
+      <button data-s="produkt" class="on">🛒 Produkt</button>
+      <button data-s="markt">🏪 Geschäft</button>
+      <button data-s="plan">🧭 Plan</button>
     </div>
     <div class="such" id="suchA"><span class="lupe">🔍</span><input id="sucheA" type="search" placeholder="Artikel suchen …" autocomplete="off" enterkeyhint="search" maxlength="40"><button class="x" aria-label="Suche löschen">✕</button></div>
     <div class="mkpick" id="mkPick"></div>
@@ -346,6 +354,10 @@
   <!-- MEHR -->
   <section class="view" id="v-mehr">
     <div class="card">
+      <h3>👨‍👩‍👧 Familienliste</h3>
+      <div id="famBox"></div>
+    </div>
+    <div class="card">
       <h3>🏪 Meine Märkte</h3>
       <div class="note">Nur Angebote aus diesen Märkten werden gezeigt.</div>
       <div class="mk-set" id="mkSet"></div>
@@ -355,17 +367,26 @@
       <div class="themen" id="themen"></div>
     </div>
     <div class="card">
+      <h3>💾 Sicherung</h3>
+      <div class="note">Speichert Liste, Vorrat, Märkte und Preisalarme als Datei, z. B. für ein neues Handy. <span id="sichStand"></span></div>
+      <div class="row-actions"><button class="btn" id="sichRaus">Sichern</button><button class="btn ghost" id="sichRein">Einspielen</button></div>
+      <input type="file" id="sichDatei" accept=".json,application/json" hidden>
+      <div id="sichFrage"></div>
+    </div>
+    <div class="card">
       <h3>💡 So funktioniert's</h3>
       <div class="note" style="font-size:.9rem">
         <p>• <b>Eintragen:</b> Tippe oder scanne einen Barcode. Tippst du auf einen Eintrag, kannst du Menge, Marke und eine Notiz ergänzen.</p>
         <p>• <b>Angebote:</b> Grün heißt: jetzt im Angebot. Orange heißt: kommt bald. Grau heißt: Dauerpreis oder andere Marke. „★ günstigstes“ vergleicht den Preis pro Kilo, Liter oder Stück. Preise können je Filiale leicht abweichen. Was genau gilt, steht im Prospekt.</p>
-        <p>• <b>Im Laden:</b> Unter „Angebote“ auf „🏪 Nach Geschäft“ tippen und den Markt wählen – dann siehst du alles, was dort gerade im Angebot ist. Mit der 🔍 Lupe findest du einzelne Artikel.</p>
+        <p>• <b>Im Laden:</b> Unter „Angebote“ auf „🏪 Geschäft“ tippen und den Markt wählen – dann siehst du alles, was dort gerade im Angebot ist. Mit der 🔍 Lupe findest du einzelne Artikel.</p>
         <p>• <b>Vorrat:</b> Unter „🏠 Vorrat“ steht, was ihr zu Hause habt, und wie viel mindestens da sein soll. 🔴 fehlt · 🟡 knapp · 🟢 genug · 🔵 zu viel. „📥 Einräumen“ und „📤 Aufgebraucht“ zählen per Barcode hoch und runter. Fällt etwas unter die Mindestmenge, kommt es auf die Liste. „Erledigte löschen“ zählt Gekauftes zum Vorrat dazu.</p>
         <p>• <b>❗ Wichtig:</b> Tippe in der Liste auf ❗ – der Eintrag steht dann ganz oben. Im Vorrat bedeutet ❗: immer da haben. Das Produkt kommt schon auf die Liste, wenn das Letzte angebrochen ist.</p>
         <p>• <b>Vorrat per Foto:</b> Fotos von Regal und Kühlschrank an Claude schicken. Du bekommst einen Link, der den Vorrat auf einmal einträgt.</p>
         <p>• <b>Teilen:</b> „Liste schicken“ erzeugt einen Link. Wer ihn öffnet, übernimmt die Liste mit einem Tipp.</p>
+        <p>• <b>🧭 Einkaufsplan:</b> Unter „Angebote“ auf „Plan“ tippen. Die App zeigt, welche ein oder zwei Märkte sich für deine Liste lohnen, und sortiert den Zettel danach.</p>
+        <p>• <b>🔔 Preisalarm:</b> Unter „Verlauf“ ein Produkt antippen und einen Wunschpreis eintragen. Gibt es ein Angebot darunter, steht es oben über deiner Liste.</p>
         <p>• <b>Ohne Empfang:</b> Die App öffnet sich auch im Laden ohne Netz, mit den zuletzt geladenen Angeboten.</p>
-        <p>• Deine Liste und dein Vorrat bleiben nur auf deinem Handy gespeichert.</p>
+        <p>• Dein Vorrat bleibt nur auf deinem Handy, deine Liste auch, solange du keine Familienliste nutzt.</p>
       </div>
     </div>
     <footer>Bayazit Einkauf · <span id="appVersion"></span> · Produktdaten beim Scannen: <a href="https://de.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a></footer>
@@ -409,7 +430,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="app.js?v=19"></script>
-<style id="schmal">#mkSet{min-width:0}#mkSet label{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}@media(max-width:380px){#mkSet{grid-template-columns:minmax(0,1fr)!important}}</style>
+<script src="app.js?v=20"></script>
+<style id="schmal">#mkSet{min-width:0}#mkSet label{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}@media(max-width:380px){.chips{padding:8px 6px;gap:3px}.chips button{padding:9px 8px!important;font-size:.88rem!important}#mkSet{grid-template-columns:minmax(0,1fr)!important}}</style>
 </body>
 </html>
