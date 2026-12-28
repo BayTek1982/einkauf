@@ -1,6 +1,6 @@
 {
-  "stand": "2026-12-27T18:58:44+01:00",
-  "naechste_suche": "2026-12-28",
+  "stand": "2026-12-28T19:20:00+01:00",
+  "naechste_suche": "2026-12-30",
   "angebote": [
     {
       "produkt": "nudeln",
@@ -18427,6 +18427,67 @@
       "link": "https://www.kaufda.de/insights/edeka-suedbayern-prospekt-28-12-2026-mit-den-highlights-der-woche/",
       "hinweis": "EDEKA Südbayern – Preise können je Markt abweichen",
       "quelle": "https://www.kaufda.de/insights/edeka-suedbayern-prospekt-28-12-2026-mit-den-highlights-der-woche/"
+    },
+    {
+      "produkt": "kaese",
+      "markt": "edeka",
+      "marke": "Castello",
+      "artikel": "Esrom oder Havarti (Bedientheke)",
+      "menge": "100 g",
+      "preis": 1.49,
+      "von": "2026-12-28",
+      "bis": "2027-01-02",
+      "hinweis": "EDEKA Südbayern – Preise können je Markt abweichen",
+      "link": "https://www.kaufda.de/insights/edeka-suedbayern-prospekt-28-12-2026-mit-den-highlights-der-woche/",
+      "quelle": "https://www.kaufda.de/insights/edeka-suedbayern-prospekt-28-12-2026-mit-den-highlights-der-woche/"
+    },
+    {
+      "produkt": "kaese",
+      "markt": "rewe",
+      "marke": "Le Rustique",
+      "artikel": "Raclette ohne Rinde",
+      "preis": 4.44,
+      "grundpreis": "12,33 €/kg",
+      "von": "2026-12-28",
+      "bis": "2027-01-02",
+      "hinweis": "REWE-Prospekt Landshut – Preise können je Markt abweichen",
+      "link": "https://www.kaufda.de/Landshut/REWE/p-r101",
+      "quelle": "https://www.kaufda.de/Landshut/REWE/p-r101"
+    },
+    {
+      "produkt": "kaese",
+      "markt": "rewe",
+      "marke": "Le Gruyère",
+      "artikel": "Le Gruyère AOP",
+      "preis": 2.49,
+      "von": "2026-12-28",
+      "bis": "2027-01-02",
+      "hinweis": "REWE-Prospekt Landshut – Preise können je Markt abweichen",
+      "link": "https://www.kaufda.de/Landshut/REWE/p-r101",
+      "quelle": "https://www.kaufda.de/Landshut/REWE/p-r101"
+    },
+    {
+      "produkt": "obst",
+      "markt": "rewe",
+      "marke": "REWE Beste Wahl",
+      "artikel": "Orangen",
+      "preis": 2.29,
+      "von": "2026-12-28",
+      "bis": "2027-01-02",
+      "hinweis": "REWE-Prospekt Landshut – Preise können je Markt abweichen",
+      "link": "https://www.kaufda.de/Landshut/REWE/p-r101",
+      "quelle": "https://www.kaufda.de/Landshut/REWE/p-r101"
+    },
+    {
+      "produkt": "waschmittel",
+      "markt": "rossmann",
+      "marke": "Weißer Riese oder Spee",
+      "artikel": "Waschmittel Gel (20 WL), Megaperls (17 WL) oder Caps (16 WL)",
+      "preis": 2.99,
+      "von": "2026-12-28",
+      "bis": "2026-12-31",
+      "link": "https://prospektland.com/rossmann-prospekt/",
+      "quelle": "https://prospektland.com/rossmann-prospekt/"
     }
   ]
 }
